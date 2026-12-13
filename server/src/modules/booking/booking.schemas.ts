@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { phoneSchema } from '../auth/auth.schemas';
 
 // Booking & Ticketing: every request body, query and URL parameter.
 
@@ -51,9 +52,20 @@ export const searchQuery = z.object({
   sort: z.enum(['earliest', 'cheapest', 'rating']).default('earliest'),
 });
 
+// Customer · Pay (Mobile Money), or the counter (cash or Mobile Money)
+export const bookTicketSchema = z.object({
+  tripId: id,
+  seatNumber: z.number().int().min(1).max(100),
+  passengerName: z.string().trim().min(2).max(100),
+  passengerIdNumber: z.string().trim().min(4).max(30).optional(), // CNI, checked by the driver at boarding
+  paymentMethod: z.enum(['MTN_MOMO', 'ORANGE_MONEY', 'CASH']),
+  payerPhone: phoneSchema.optional(), // Mobile Money number that pays (required unless cash)
+});
+
 export const idParam = z.object({ id });
 
 export type CreateRouteInput = z.infer<typeof createRouteSchema>;
 export type CreateTripInput = z.infer<typeof createTripSchema>;
 export type TripListQuery = z.infer<typeof tripListQuery>;
 export type SearchQuery = z.infer<typeof searchQuery>;
+export type BookTicketInput = z.infer<typeof bookTicketSchema>;

@@ -4,8 +4,9 @@ import { agencyIdOf, employeeIdOf, requireAuth, requireRole } from '../../middle
 import { validate } from '../../middleware/validate';
 import { notImplemented } from '../../lib/http-error';
 import { audit } from '../../lib/audit';
-import { createRouteSchema, createTripSchema, idParam, scheduleQuery, searchQuery, tripListQuery, tripStatusSchema } from './booking.schemas';
+import { bookTicketSchema, createRouteSchema, createTripSchema, idParam, scheduleQuery, searchQuery, tripListQuery, tripStatusSchema } from './booking.schemas';
 import * as booking from './booking.service';
+import * as tickets from './booking.tickets';
 
 // Server owner: Ngwese Fidel (Booking & Ticketing, after Joy). UML owner: Adrien Tello.
 // Screens: customer app Search, Search results, Choose a seat, Pay, E-ticket;
@@ -29,11 +30,22 @@ bookingRouter.get('/trips/:id/seats', validate({ params: idParam }), async (req,
 bookingRouter.use(requireAuth);
 
 // Customer
-bookingRouter.post('/tickets', async () => {
-  throw notImplemented('Book a seat and pay');
+// Who buys: a customer in the app, or a counter agent / branch manager (cash at the counter)
+const buyer = (req: Request): tickets.Buyer =>
+  req.user!.role === 'CUSTOMER'
+    ? { userId: req.user!.id, role: 'CUSTOMER', agencyId: null, employeeId: null }
+    : { userId: req.user!.id, role: req.user!.role, agencyId: agencyIdOf(req), employeeId: employeeIdOf(req) };
+
+// One seat, never sold twice. Mobile Money: RESERVED until the phone approves; cash: at the counter, PAID at once.
+bookingRouter.post('/tickets', requireRole('CUSTOMER', 'COUNTER_AGENT', 'BRANCH_MANAGER'), validate({ body: bookTicketSchema }), audit('booking.ticket_sale', (req) => req.body.paymentMethod), async (req, res) => {
+  res.status(201).json({ data: await tickets.bookTicket(req.body, buyer(req)) });
 });
-bookingRouter.get('/tickets/mine', async () => {
-  throw notImplemented('My tickets');
+bookingRouter.get('/tickets/mine', requireRole('CUSTOMER'), async (req, res) => {
+  res.json({ data: await tickets.myTickets(req.user!.id) });
+});
+// The Pay screen asks until the ticket is PAID (a waiting Mobile Money payment is checked with Notch Pay)
+bookingRouter.get('/tickets/:id', requireRole('CUSTOMER', 'COUNTER_AGENT', 'BRANCH_MANAGER', 'DRIVER'), validate({ params: idParam }), async (req, res) => {
+  res.json({ data: await tickets.getTicket(String(req.params.id), buyer(req)) });
 });
 bookingRouter.post('/tickets/:id/cancel', async () => {
   throw notImplemented('Cancel a ticket');
