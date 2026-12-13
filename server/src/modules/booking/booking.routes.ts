@@ -1,14 +1,22 @@
-import { Router } from 'express';
-import { requireAuth, requireRole } from '../../middleware/auth';
+import { Router, type Request } from 'express';
+import { z } from 'zod';
+import { agencyIdOf, employeeIdOf, requireAuth, requireRole } from '../../middleware/auth';
+import { validate } from '../../middleware/validate';
 import { notImplemented } from '../../lib/http-error';
+import { audit } from '../../lib/audit';
+import { createRouteSchema, createTripSchema, idParam, scheduleQuery, tripListQuery, tripStatusSchema } from './booking.schemas';
+import * as booking from './booking.service';
 
-// Server owner: Joy (Booking & Ticketing). UML owner: Adrien Tello.
+// Server owner: Ngwese Fidel (Booking & Ticketing, after Joy). UML owner: Adrien Tello.
 // Screens: customer app Search, Search results, Choose a seat, Pay, E-ticket;
 //          staff app "Scan tickets"; web "Trips & booking".
 // Contract: docs/API.md, section "Booking". Follow modules/parcels for the style:
 //   booking.schemas.ts (Zod) -> booking.service.ts (Prisma + rules) -> this file (HTTP only).
-// Payments: call finance.recordPayment(tx, ...) inside the same transaction as the ticket.
+// Payments: payments.create(tx, ...) inside the ticket's transaction (cash passes takenBy), like Parcels.
 export const bookingRouter = Router();
+
+// Who is asking: the agency, employee and role come from the session, never from the request
+const staff = (req: Request): booking.BookingContext => ({ agencyId: agencyIdOf(req), employeeId: employeeIdOf(req), role: req.user!.role });
 
 // Public (customer app, no login needed to search)
 bookingRouter.get('/trips/search', async () => {
@@ -39,19 +47,31 @@ bookingRouter.post('/tickets/:code/board', requireRole('DRIVER', 'COUNTER_AGENT'
   throw notImplemented('Scan a ticket at boarding');
 });
 
+// Staff app: the driver's trips (before /trips/:id routes)
+bookingRouter.get('/trips/driver', requireRole('DRIVER'), async (req, res) => {
+  res.json({ data: await booking.driverTrips(staff(req)) });
+});
+
 // Agency web dashboard
-bookingRouter.get('/routes', requireRole('BRANCH_MANAGER'), async () => {
-  throw notImplemented('List routes');
+bookingRouter.get('/routes', requireRole('BRANCH_MANAGER', 'COUNTER_AGENT', 'FLEET_MANAGER'), async (req, res) => {
+  res.json({ data: await booking.listRoutes(agencyIdOf(req)) });
 });
-bookingRouter.post('/routes', requireRole('BRANCH_MANAGER'), async () => {
-  throw notImplemented('Create a route');
+bookingRouter.post('/routes', requireRole('BRANCH_MANAGER'), validate({ body: createRouteSchema }), audit('booking.route_add', (req) => `${req.body.originCity} → ${req.body.destinationCity}`), async (req, res) => {
+  res.status(201).json({ data: await booking.createRoute(req.body, agencyIdOf(req)) });
 });
-bookingRouter.get('/trips', requireRole('BRANCH_MANAGER', 'COUNTER_AGENT'), async () => {
-  throw notImplemented('List trips (today, by status)');
+bookingRouter.get('/trips', requireRole('BRANCH_MANAGER', 'COUNTER_AGENT', 'FLEET_MANAGER'), validate({ query: tripListQuery }), async (req, res) => {
+  res.json({ data: await booking.listTrips(req.query as unknown as z.infer<typeof tripListQuery>, staff(req)) });
 });
-bookingRouter.post('/trips', requireRole('BRANCH_MANAGER'), async () => {
-  throw notImplemented('Schedule a trip (checks bus is ACTIVE and driver licence is valid)');
+// Refuses a bus that is not ACTIVE, a driver whose licence ends before arrival, a bus or driver already on the road
+bookingRouter.post('/trips', requireRole('BRANCH_MANAGER'), validate({ body: createTripSchema }), audit('booking.trip_add'), async (req, res) => {
+  res.status(201).json({ data: await booking.createTrip(req.body, staff(req)) });
 });
-bookingRouter.patch('/trips/:id/status', requireRole('BRANCH_MANAGER', 'DRIVER'), async () => {
-  throw notImplemented('Change trip status (BOARDING, DEPARTED, ARRIVED)');
+// BOARDING → DEPARTED → ARRIVED: the driver of the trip, or a manager of its departure branch
+bookingRouter.patch('/trips/:id/status', requireRole('BRANCH_MANAGER', 'DRIVER'), validate({ params: idParam, body: tripStatusSchema }), audit('booking.trip_status', (req) => req.body.status), async (req, res) => {
+  res.json({ data: await booking.setTripStatus(String(req.params.id), req.body.status, staff(req)) });
+});
+// Web · Schedule: the week of the branch, with what needs attention
+bookingRouter.get('/schedule', requireRole('BRANCH_MANAGER', 'FLEET_MANAGER'), validate({ query: scheduleQuery }), async (req, res) => {
+  const { week } = req.query as unknown as z.infer<typeof scheduleQuery>;
+  res.json({ data: await booking.schedule(week, staff(req)) });
 });
