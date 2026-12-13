@@ -111,8 +111,8 @@ Web dashboard after login: if `me.agency.status` is `PENDING`, show the "waiting
 
 | Method | Path | Who | Purpose | Screen | Status |
 |---|---|---|---|---|---|
-| GET | `/booking/trips/search?from=&to=&date=&sort=` | public | Trips of verified agencies with price, seats left, agency rating | Customer · Search results | 🧱 |
-| GET | `/booking/trips/:id/seats` | public | Seat map: number, taken, front (+500) | Customer · Choose a seat | 🧱 |
+| GET | `/booking/trips/search?from=&to=&date=&sort=earliest\|cheapest\|rating` | public | `TripSearchResult[]`: trips of verified agencies, still to leave, on an ACTIVE bus (cities case-insensitive, one Cameroon day). Seats left count pending, paid and boarded tickets. Tags CHEAPEST, BEST_RATED, FASTEST (one each). No phone or email | Customer · Search results | ✅ |
+| GET | `/booking/trips/:id/seats` | public | `SeatMap`: rows of 4 (2 + aisle + 2), first 2 rows +500 FCFA, taken = pending, paid or boarded. 404 when the trip is not on sale | Customer · Choose a seat | ✅ |
 | POST | `/booking/tickets` | CUSTOMER | `tripId, seatNumber, passengerName, passengerIdNumber, paymentMethod, payerPhone` → ticket + payment (via Payments: MoMo prompt or cash) | Customer · Pay | 🧱 |
 | GET | `/booking/tickets/mine` | CUSTOMER | My tickets (next trip first) | Customer · Home, E-ticket | 🧱 |
 | POST | `/booking/tickets/:id/cancel` | CUSTOMER | Cancel before departure | E-ticket | 🧱 |

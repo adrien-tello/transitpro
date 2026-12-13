@@ -43,8 +43,17 @@ export const scheduleQuery = z.object({
   week: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use the Monday of the week, like 2026-12-07').optional(),
 });
 
+// Customer · Search: public, no login
+export const searchQuery = z.object({
+  from: city,
+  to: city,
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a day like 2026-12-14'), // Cameroon day
+  sort: z.enum(['earliest', 'cheapest', 'rating']).default('earliest'),
+});
+
 export const idParam = z.object({ id });
 
 export type CreateRouteInput = z.infer<typeof createRouteSchema>;
 export type CreateTripInput = z.infer<typeof createTripSchema>;
 export type TripListQuery = z.infer<typeof tripListQuery>;
+export type SearchQuery = z.infer<typeof searchQuery>;
