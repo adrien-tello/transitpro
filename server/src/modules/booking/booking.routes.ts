@@ -8,7 +8,7 @@ import { bookTicketSchema, createRouteSchema, createTripSchema, idParam, schedul
 import * as booking from './booking.service';
 import * as tickets from './booking.tickets';
 
-// Server owner: Ngwese Fidel (Booking & Ticketing, after Joy). UML owner: Adrien Tello.
+// Server owner: Ngwese Fidel (Booking & Ticketing), after Joy. UML owner: Adrien Tello.
 // Screens: customer app Search, Search results, Choose a seat, Pay, E-ticket;
 //          staff app "Scan tickets"; web "Trips & booking".
 // Contract: docs/API.md, section "Booking". Follow modules/parcels for the style:
