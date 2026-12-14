@@ -7,7 +7,7 @@ import { audit } from '../../lib/audit';
 import { createRouteSchema, createTripSchema, idParam, scheduleQuery, tripListQuery, tripStatusSchema } from './booking.schemas';
 import * as booking from './booking.service';
 
-// Server owner: Ngwese Fidel (Booking & Ticketing, after Joy). UML owner: Adrien Tello.
+// Server owner: Ngwese Fidel (Booking & Ticketing), after Joy. UML owner: Adrien Tello.
 // Screens: customer app Search, Search results, Choose a seat, Pay, E-ticket;
 //          staff app "Scan tickets"; web "Trips & booking".
 // Contract: docs/API.md, section "Booking". Follow modules/parcels for the style:
