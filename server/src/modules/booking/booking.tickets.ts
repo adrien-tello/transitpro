@@ -71,81 +71,106 @@ const isCounter = (who: Buyer) => who.role !== 'CUSTOMER';
 const isSeatTaken = (e: unknown) => e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002' && String(e.meta?.target ?? '').includes('seatNumber');
 const isCodeTaken = (e: unknown) => e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002' && String(e.meta?.target ?? '').includes('code');
 
-// POST /booking/tickets
-export async function bookTicket(input: BookTicketInput, who: Buyer): Promise<Ticket> {
-  const counter = isCounter(who);
+type SellableTrip = NonNullable<Awaited<ReturnType<typeof sellableTrip>>>;
+type Sold = { ticketId: string; paymentId: string };
+const seatTaken = (seat: number) => conflict(`Seat ${seat} was just taken: choose another one`);
+
+// Cash only at the counter; Mobile Money needs the number that pays
+function checkPayment(input: BookTicketInput, counter: boolean) {
   if (!counter && input.paymentMethod === 'CASH') throw badRequest('Pay with Mobile Money in the app, or buy the ticket at the counter', { paymentMethod: ['Mobile Money only in the app'] });
   if (input.paymentMethod !== 'CASH' && !input.payerPhone) throw badRequest('Give the Mobile Money number that pays', { payerPhone: ['Required for Mobile Money'] });
   payments.assertMethodAvailable(input.paymentMethod);
+}
 
+// A trip on sale (verified agency, ACTIVE bus, not gone yet); at the counter, a departure of the seller's branch
+async function sellableTrip(input: BookTicketInput, who: Buyer) {
+  const counter = isCounter(who);
   const trip = await prisma.trip.findFirst({
     where: { id: input.tripId, status: { in: ['SCHEDULED', 'BOARDING'] }, bus: { status: 'ACTIVE' }, agency: { status: 'APPROVED' } },
     include: { bus: { select: { capacity: true } }, agency: { select: { commissionRate: true } } },
   });
   if (!trip || (counter && trip.agencyId !== who.agencyId)) throw notFound('Trip', 'This trip is not on sale');
   if (trip.departureAt <= new Date()) throw conflict('This bus has already left');
-  if (counter) {
-    const staff = await prisma.employee.findFirst({ where: { id: who.employeeId ?? '', agencyId: trip.agencyId }, select: { branchId: true } });
-    if (!staff) throw forbidden('This account is not an employee of the agency');
-    if (staff.branchId && staff.branchId !== trip.originBranchId) throw forbidden('Sell the tickets of the departures of your branch');
-  }
+  if (counter) await checkSellerBranch(who, trip);
   if (input.seatNumber > trip.bus.capacity) throw badRequest(`This bus has ${trip.bus.capacity} seats`, { seatNumber: [`Choose a seat from 1 to ${trip.bus.capacity}`] });
+  return trip;
+}
 
-  const front = Math.ceil(input.seatNumber / SEATS_PER_ROW) <= FRONT_ROWS;
-  const price = trip.price + (front ? FRONT_ROW_EXTRA : 0);
-  const bookingFee = counter ? 0 : BOOKING_FEE;
+async function checkSellerBranch(who: Buyer, trip: { agencyId: string; originBranchId: string }) {
+  const staff = await prisma.employee.findFirst({ where: { id: who.employeeId ?? '', agencyId: trip.agencyId }, select: { branchId: true } });
+  if (!staff) throw forbidden('This account is not an employee of the agency');
+  if (staff.branchId && staff.branchId !== trip.originBranchId) throw forbidden('Sell the tickets of the departures of your branch');
+}
+
+// The trip price, +500 in the first two rows; +150 booking fee for app tickets
+function priceOf(trip: SellableTrip, seat: number, counter: boolean) {
+  const front = Math.ceil(seat / SEATS_PER_ROW) <= FRONT_ROWS;
+  return { price: trip.price + (front ? FRONT_ROW_EXTRA : 0), bookingFee: counter ? 0 : BOOKING_FEE };
+}
+
+// The sale itself, in one transaction: lock the trip, check the seat, create the ticket and its payment
+function sellOnce(input: BookTicketInput, who: Buyer, trip: SellableTrip, money: { price: number; bookingFee: number }): Promise<Sold> {
   const cash = input.paymentMethod === 'CASH';
-
-  const sell = () =>
-    prisma.$transaction(async (tx) => {
-      // One sale at a time on this trip: the second buyer of a seat waits, then finds it taken
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`trip:${trip.id}`}))`;
-      const held = await tx.ticket.findFirst({ where: { tripId: trip.id, seatNumber: input.seatNumber, ...SEAT_HELD }, select: { id: true } });
-      if (held) throw conflict(`Seat ${input.seatNumber} was just taken: choose another one`);
-      const ticket = await tx.ticket.create({
-        data: {
-          code: ticketCode(),
-          tripId: trip.id,
-          passengerId: who.userId, // a walk-in passenger at the counter: the seller's account (passengerName is the passenger)
-          passengerName: input.passengerName,
-          passengerIdNumber: input.passengerIdNumber,
-          seatNumber: input.seatNumber,
-          price,
-          bookingFee,
-        },
-      });
-      const payment = await payments.create(tx, {
-        agencyId: trip.agencyId,
-        purpose: 'TICKET',
-        method: input.paymentMethod,
-        amount: price + bookingFee,
-        commissionRate: trip.agency.commissionRate,
-        payerPhone: cash ? undefined : input.payerPhone,
-        payerId: who.userId,
-        takenBy: cash ? { employeeId: who.employeeId!, branchId: trip.originBranchId } : undefined,
-      });
-      // Cash is paid at once; Mobile Money waits for the phone (payments' TICKET handler marks it PAID)
-      await tx.ticket.update({ where: { id: ticket.id }, data: { paymentId: payment.id, ...(payment.status === 'SUCCEEDED' ? { status: 'PAID' } : {}) } });
-      return { ticketId: ticket.id, paymentId: payment.id };
+  const tripKey = 'trip:' + trip.id;
+  return prisma.$transaction(async (tx) => {
+    // One sale at a time on this trip: the second buyer of a seat waits, then finds it taken
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${tripKey}))`;
+    const held = await tx.ticket.findFirst({ where: { tripId: trip.id, seatNumber: input.seatNumber, ...SEAT_HELD }, select: { id: true } });
+    if (held) throw seatTaken(input.seatNumber);
+    const ticket = await tx.ticket.create({
+      data: {
+        code: ticketCode(),
+        tripId: trip.id,
+        passengerId: who.userId, // a walk-in passenger at the counter: the seller's account (passengerName is the passenger)
+        passengerName: input.passengerName,
+        passengerIdNumber: input.passengerIdNumber,
+        seatNumber: input.seatNumber,
+        ...money,
+      },
     });
+    const payment = await payments.create(tx, {
+      agencyId: trip.agencyId,
+      purpose: 'TICKET',
+      method: input.paymentMethod,
+      amount: money.price + money.bookingFee,
+      commissionRate: trip.agency.commissionRate,
+      payerPhone: cash ? undefined : input.payerPhone,
+      payerId: who.userId,
+      takenBy: cash ? { employeeId: who.employeeId!, branchId: trip.originBranchId } : undefined,
+    });
+    // Cash is paid at once; Mobile Money waits for the phone (payments' TICKET handler marks it PAID)
+    const paid = payment.status === 'SUCCEEDED' ? { status: 'PAID' as const } : {};
+    await tx.ticket.update({ where: { id: ticket.id }, data: { paymentId: payment.id, ...paid } });
+    return { ticketId: ticket.id, paymentId: payment.id };
+  });
+}
 
-  let sold: { ticketId: string; paymentId: string } | undefined;
-  for (let i = 0; !sold; i++) {
-    try {
-      sold = await sell();
-    } catch (e) {
-      if (isSeatTaken(e)) throw conflict(`Seat ${input.seatNumber} was just taken: choose another one`);
-      if (!isCodeTaken(e) || i + 1 >= CODE_TRIES) throw e; // a new random ticket code, very rarely needed
-    }
+// A random ticket code that already exists (very rare): sell again with a new code, a few times at most
+async function sellWithFreshCode(sell: () => Promise<Sold>, seat: number, triesLeft = CODE_TRIES): Promise<Sold> {
+  try {
+    return await sell();
+  } catch (e) {
+    if (isSeatTaken(e)) throw seatTaken(seat);
+    if (isCodeTaken(e) && triesLeft > 1) return sellWithFreshCode(sell, seat, triesLeft - 1);
+    throw e;
   }
-  if (!cash) await payments.start(sold.paymentId, `TransitPro ticket ${tripCode(trip.id)} seat ${input.seatNumber}`, input.passengerName);
+}
+
+// POST /booking/tickets
+export async function bookTicket(input: BookTicketInput, who: Buyer): Promise<Ticket> {
+  const counter = isCounter(who);
+  checkPayment(input, counter);
+  const trip = await sellableTrip(input, who);
+  const money = priceOf(trip, input.seatNumber, counter);
+  const sold = await sellWithFreshCode(() => sellOnce(input, who, trip, money), input.seatNumber);
+  if (input.paymentMethod !== 'CASH') await payments.start(sold.paymentId, `TransitPro ticket ${tripCode(trip.id)} seat ${input.seatNumber}`, input.passengerName);
   return toTicket(await prisma.ticket.findUniqueOrThrow({ where: { id: sold.ticketId }, include: ticketInclude }));
 }
 
 // The Mobile Money result: PAID (the QR is valid), or cancelled with its seat given back
 payments.onSettled('TICKET', async (tx, payment, ok) => {
   const ticket = await tx.ticket.findFirst({ where: { paymentId: payment.id } });
-  if (!ticket || ticket.status !== 'RESERVED') return; // cash: already PAID in the sale's own transaction
+  if (ticket?.status !== 'RESERVED') return; // cash: already PAID in the sale's own transaction
   await tx.ticket.update({
     where: { id: ticket.id },
     data: ok ? { status: 'PAID' } : { status: 'CANCELLED', seatNumber: null, releasedSeat: ticket.seatNumber },
