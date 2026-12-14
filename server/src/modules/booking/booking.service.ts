@@ -135,8 +135,12 @@ export async function createTrip(input: CreateTripInput, ctx: BookingContext): P
 
   const trip = await prisma.$transaction(async (tx) => {
     // Two managers scheduling the same bus or driver at the same moment: the second one waits, then sees the first
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`bus:${bus.id}`}))`;
-    if (driver) await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`driver:${driver.id}`}))`;
+    const busKey = 'bus:' + bus.id;
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${busKey}))`;
+    if (driver) {
+      const driverKey = 'driver:' + driver.id;
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${driverKey}))`;
+    }
     const overlaps = { status: LIVE_TRIP, departureAt: { lt: arrivalEta }, arrivalEta: { gt: departureAt } } satisfies Prisma.TripWhereInput;
     const busBusy = await tx.trip.findFirst({ where: { busId: bus.id, ...overlaps }, select: { id: true } });
     if (busBusy) throw conflict(`${bus.plateNumber} is already on trip ${tripCode(busBusy.id)} at that time`);
@@ -330,7 +334,7 @@ function alerts(trips: WeekTrip[]): ScheduleAlert[] {
   for (const ts of byBus.values()) {
     const cities = [...new Set(ts.map((t) => t.destinationBranch.city))];
     // "3 Kribi trips", or "3 trips" when they go to several cities
-    const what = cities.length === 1 ? `${ts.length} ${cities[0]} trip${ts.length === 1 ? '' : 's'}` : plural(ts.length, 'trip');
+    const what = cities.length === 1 ? plural(ts.length, `${cities[0]} trip`) : plural(ts.length, 'trip');
     out.push({ kind: 'BUS_IN_MAINTENANCE', message: `${ts[0].bus.plateNumber} has ${what} this week: give them another bus`, tripIds: ts.map((t) => t.id) });
   }
   const noDriver = trips.filter((t) => !t.driver);
@@ -368,7 +372,7 @@ export function agencyBadge(a: { id: string; slug: string; name: string; badgeUn
     .slice(0, 2)
     .map((w) => w[0]!.toUpperCase())
     .join('');
-  const hash = [...a.slug].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7);
+  const hash = [...a.slug].reduce((n, c) => (n * 31 + (c.codePointAt(0) ?? 0)) >>> 0, 7);
   return { id: a.id, slug: a.slug, name: a.name, initials, color: BADGE_COLORS[hash % BADGE_COLORS.length], verified: !!a.badgeUntil && a.badgeUntil > new Date(), rating: Math.round(a.ratingAvg * 10) / 10 };
 }
 
