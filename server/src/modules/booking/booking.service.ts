@@ -372,7 +372,7 @@ export function agencyBadge(a: { id: string; slug: string; name: string; badgeUn
     .slice(0, 2)
     .map((w) => w[0]!.toUpperCase())
     .join('');
-  const hash = [...a.slug].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7);
+  const hash = [...a.slug].reduce((n, c) => (n * 31 + (c.codePointAt(0) ?? 0)) >>> 0, 7);
   return { id: a.id, slug: a.slug, name: a.name, initials, color: BADGE_COLORS[hash % BADGE_COLORS.length], verified: !!a.badgeUntil && a.badgeUntil > new Date(), rating: Math.round(a.ratingAvg * 10) / 10 };
 }
 
