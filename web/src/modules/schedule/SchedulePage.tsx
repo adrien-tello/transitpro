@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { ScheduleAlert, ScheduleRoute, ScheduleTrip, ScheduleWeek } from '@contracts/api-types';
 import { PageHeader } from '../../app/AppLayout';
 import { Button } from '../../components/ui/Button';
@@ -5,11 +6,13 @@ import { ErrorState, Panel, Skeleton } from '../../components/ui/Feedback';
 import { Icon, type IconName } from '../../components/ui/Icon';
 import { useUrlFilters } from '../../components/ui/ListTools';
 import { fcfa } from '../../lib/format';
-import { USE_EXAMPLE_WEEK, useScheduleWeek } from './schedule.api';
+import { useMe } from '../auth/auth.api';
+import { useScheduleWeek } from './schedule.api';
+import { TripDialog } from './TripDialog';
 import { STATE, addDays, clock, dayLabel, dayOf, duration, longDay, mondayOf, sold, tripState, weekDays, weekLabel, type TripState } from './schedule-ui';
 
 // Web · Schedule (design canvas, page "Web dashboard"): the week's departures of the branch, per route and day.
-// Trips are Booking's (scheduled with POST /booking/trips): until Booking is merged the page shows an example week.
+// Trips are scheduled here (POST /booking/trips); the server checks the bus, the driver's licence and overlaps.
 export function SchedulePage() {
   const { get, set } = useUrlFilters();
   const weekStart = get('week') ?? mondayOf();
@@ -17,6 +20,10 @@ export function SchedulePage() {
   const trips = week.data?.routes.flatMap((r) => r.trips.map((t) => ({ route: r, trip: t }))) ?? [];
   const selected = trips.find((x) => x.trip.id === get('trip')) ?? trips[0];
   const goTo = (start: string) => set({ week: start });
+  const me = useMe().data;
+  const canSchedule = me?.role === 'BRANCH_MANAGER' || me?.role === 'AGENCY_OWNER';
+  const [adding, setAdding] = useState<{ route?: string; day: string } | null>(null);
+  const add = (route?: string, day?: string) => setAdding({ route, day: day ?? addDays(weekStart, 0) });
 
   return (
     <>
@@ -26,28 +33,26 @@ export function SchedulePage() {
         actions={
           <>
             <WeekNav weekStart={weekStart} onChange={goTo} />
-            <Button icon="plus" className="rounded-full" disabled={USE_EXAMPLE_WEEK} title={USE_EXAMPLE_WEEK ? 'Arrives with Booking' : undefined}>
-              Schedule a trip
-            </Button>
+            {canSchedule && (
+              <Button icon="plus" className="rounded-full" onClick={() => add()}>
+                Schedule a trip
+              </Button>
+            )}
           </>
         }
       />
-      {USE_EXAMPLE_WEEK && (
-        <p className="rounded-[14px] bg-warning-tint px-4 py-2.5 text-[13px] text-warning">
-          Example week from the design: the real departures appear when the Booking module is connected. Scheduling, changing and cancelling trips arrive with it.
-        </p>
-      )}
       {week.isPending && <Skeleton className="h-[520px] rounded-[22px]" />}
       {week.isError && <ErrorState error={week.error} onRetry={() => week.refetch()} />}
       {week.data && (
         <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
-          <WeekGrid week={week.data} selected={selected?.trip.id} onSelect={(id) => set({ week: weekStart, trip: id })} />
+          <WeekGrid week={week.data} selected={selected?.trip.id} onSelect={(id) => set({ week: weekStart, trip: id })} onAdd={canSchedule ? add : undefined} />
           <div className="flex flex-col gap-4">
             <Attention alerts={week.data.attention} />
             {selected && <TripPanel route={selected.route} trip={selected.trip} />}
           </div>
         </div>
       )}
+      {adding && week.data && <TripDialog routes={week.data.routes} route={adding.route} day={adding.day} onClose={() => setAdding(null)} />}
     </>
   );
 }
@@ -87,7 +92,7 @@ function Legend() {
   );
 }
 
-function WeekGrid({ week, selected, onSelect }: Readonly<{ week: ScheduleWeek; selected?: string; onSelect: (id: string) => void }>) {
+function WeekGrid({ week, selected, onSelect, onAdd }: Readonly<{ week: ScheduleWeek; selected?: string; onSelect: (id: string) => void; onAdd?: (route: string, day: string) => void }>) {
   const days = weekDays(week.weekStart);
   return (
     <Panel label="Week of departures">
@@ -112,7 +117,7 @@ function WeekGrid({ week, selected, onSelect }: Readonly<{ week: ScheduleWeek; s
             </thead>
             <tbody>
               {week.routes.map((r) => (
-                <RouteRow key={r.id} route={r} days={days} selected={selected} onSelect={onSelect} />
+                <RouteRow key={r.id} route={r} days={days} selected={selected} onSelect={onSelect} onAdd={onAdd} />
               ))}
             </tbody>
           </table>
@@ -122,7 +127,7 @@ function WeekGrid({ week, selected, onSelect }: Readonly<{ week: ScheduleWeek; s
   );
 }
 
-function RouteRow({ route: r, days, selected, onSelect }: Readonly<{ route: ScheduleRoute; days: string[]; selected?: string; onSelect: (id: string) => void }>) {
+function RouteRow({ route: r, days, selected, onSelect, onAdd }: Readonly<{ route: ScheduleRoute; days: string[]; selected?: string; onSelect: (id: string) => void; onAdd?: (route: string, day: string) => void }>) {
   return (
     <tr>
       <th scope="row" className="border-t border-line px-2 py-3 text-left align-top">
@@ -141,9 +146,20 @@ function RouteRow({ route: r, days, selected, onSelect }: Readonly<{ route: Sche
               .map((t) => (
                 <TripCard key={t.id} trip={t} selected={t.id === selected} onSelect={() => onSelect(t.id)} />
               ))}
-            <span aria-hidden="true" className="flex h-9 items-center justify-center rounded-[12px] border border-dashed border-field text-muted">
-              +
-            </span>
+            {onAdd ? (
+              <button
+                type="button"
+                aria-label={`Schedule ${r.originCity} → ${r.destinationCity} on ${dayLabel(d)}`}
+                onClick={() => onAdd(r.id, d)}
+                className="flex h-9 items-center justify-center rounded-[12px] border border-dashed border-field text-muted hover:border-primary hover:text-primary"
+              >
+                +
+              </button>
+            ) : (
+              <span aria-hidden="true" className="flex h-9 items-center justify-center rounded-[12px] border border-dashed border-field text-muted">
+                +
+              </span>
+            )}
           </div>
         </td>
       ))}
@@ -250,10 +266,10 @@ function TripPanel({ route, trip: t }: Readonly<{ route: ScheduleRoute; trip: Sc
         </div>
       </div>
       <div className="grid grid-cols-2 gap-2">
-        <Button variant="secondary" disabled={USE_EXAMPLE_WEEK}>
+        <Button variant="secondary" disabled title="Coming with the next Booking update">
           Change bus or driver
         </Button>
-        <Button variant="danger" disabled={USE_EXAMPLE_WEEK}>
+        <Button variant="danger" disabled title="Coming with the next Booking update">
           Cancel trip
         </Button>
       </div>

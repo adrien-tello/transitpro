@@ -1,25 +1,10 @@
 // Types for staff endpoints that are NOT in contracts/api-types.d.ts yet.
-import type { ParcelStatus, PaymentMethod } from '@contracts/api-types';
+import type { DriverTrip, ParcelStatus, PaymentMethod } from '@contracts/api-types';
 // Copied exactly from the proposal in docs/tasks/fidel-staff-app.md (section 5).
 // When the Lead adds them to contracts/, delete this file and import from '@contracts/api-types'.
 
-// GET /booking/trips/driver   Staff · Driver Today, Trips
-export type DriverTripStatus = 'SCHEDULED' | 'BOARDING' | 'DEPARTED' | 'ARRIVED' | 'CANCELLED';
-
-export interface DriverTrip {
-  id: string;
-  code: string; // "TR-0802"
-  status: DriverTripStatus;
-  originCity: string;
-  originBranch: string;
-  destinationCity: string;
-  destinationBranch: string;
-  departureAt: string;
-  arrivalEta: string;
-  busPlate: string;
-  passengers: { boarded: number; sold: number };
-  parcels: { loaded: number; total: number };
-}
+// GET /booking/trips/driver   Staff · Driver Today, Trips: now in the contract (Booking server)
+export type { DriverTrip, TripStatus as DriverTripStatus } from '@contracts/api-types';
 
 // What Courier · Today needs from GET /parcels/:code (ParcelDetail).
 // ParcelListItem has no address or seal, so each stop loads its detail.

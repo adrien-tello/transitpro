@@ -140,7 +140,7 @@ export interface AgencyProfile extends AgencyListItem {
   latestReview: { authorName: string; comment: string; tripCode: string } | null;
 }
 
-// ─────────────── 1. Booking · Joy ───────────────
+// ─────────────── 1. Booking & Ticketing · Ngwese Fidel ───────────────
 
 // GET /booking/trips/search?from=&to=&date=&sort=earliest|cheapest|rating
 // Screen: Customer · Search results (timeline list)
@@ -203,8 +203,56 @@ export interface Ticket {
   payment: { method: PaymentMethod; status: 'PENDING' | 'SUCCEEDED' | 'FAILED' | 'REFUNDED' };
 }
 
+// GET /booking/routes · POST /booking/routes { originCity, destinationCity, durationMinutes, basePrice }
+// Screen: Web · Trips & booking, Schedule
+export interface RouteRow {
+  id: string;
+  originCity: string;
+  destinationCity: string;
+  durationMinutes: number;
+  basePrice: number;
+}
+
+export type TripStatus = 'SCHEDULED' | 'BOARDING' | 'DEPARTED' | 'ARRIVED' | 'CANCELLED';
+
+// GET /booking/trips?date=&status=&page= → Paginated<TripRow> · POST /booking/trips → TripRow
+// POST body: { routeId, busId, driverId?, departureAt, price?, originBranchId?, destinationBranchId? }
+// Screen: Web · Trips & booking, Dashboard departures
+export interface TripRow {
+  id: string;
+  code: string; // "TR-0802"
+  routeId: string;
+  originCity: string;
+  originBranch: string;
+  destinationCity: string;
+  destinationBranch: string;
+  departureAt: string;
+  arrivalEta: string;
+  status: TripStatus;
+  price: number;
+  bus: { id: string; plateNumber: string; capacity: number; status: 'ACTIVE' | 'IN_MAINTENANCE' | 'OUT_OF_SERVICE' };
+  driver: { id: string; name: string } | null;
+  seatsSold: number; // tickets PAID or BOARDED
+}
+
+// GET /booking/trips/driver → DriverTrip[] · PATCH /booking/trips/:id/status { status } → DriverTrip
+// Screen: Staff · Driver Today, My trips, On the road
+export interface DriverTrip {
+  id: string;
+  code: string;
+  status: TripStatus;
+  originCity: string;
+  originBranch: string;
+  destinationCity: string;
+  destinationBranch: string;
+  departureAt: string;
+  arrivalEta: string;
+  busPlate: string;
+  passengers: { boarded: number; sold: number };
+  parcels: { loaded: number; total: number };
+}
+
 // GET /booking/schedule?week=2026-12-07          Screen: Web · Schedule (week grid)
-// PROPOSED by Fleet (Fidel) for the Schedule page: Booking builds it. Until then the page shows contracts/mocks.ts.
 // The departures of the user's branch for one week (Monday to Sunday, Douala time), per route.
 export interface ScheduleWeek {
   weekStart: string; // "2026-12-07", a Monday

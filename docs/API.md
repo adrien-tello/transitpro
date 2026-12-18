@@ -107,7 +107,7 @@ Status: ✅ built · 🧱 stub (returns 501, owner builds it)
 
 Web dashboard after login: if `me.agency.status` is `PENDING`, show the "waiting for verification" page (documents upload), not the dashboard.
 
-## 1. Booking & Ticketing · Joy
+## 1. Booking & Ticketing · Ngwese Fidel
 
 | Method | Path | Who | Purpose | Screen | Status |
 |---|---|---|---|---|---|
@@ -118,9 +118,13 @@ Web dashboard after login: if `me.agency.status` is `PENDING`, show the "waiting
 | POST | `/booking/tickets/:id/cancel` | CUSTOMER | Cancel before departure | E-ticket | 🧱 |
 | POST | `/booking/reviews` | CUSTOMER | Rate a trip I travelled on (once per trip) | after trip | 🧱 |
 | POST | `/booking/tickets/:code/board` | DRIVER, COUNTER_AGENT | Scan ticket QR at boarding | Staff · Driver Today | 🧱 |
-| GET/POST | `/booking/routes` | BRANCH_MANAGER | Routes | Web · Trips & booking | 🧱 |
-| GET/POST | `/booking/trips` | BRANCH_MANAGER | List / schedule trips. **Rejects** a bus not ACTIVE or a driver with an expired licence | Web · Trips, Dashboard departures | 🧱 |
-| PATCH | `/booking/trips/:id/status` | BRANCH_MANAGER, DRIVER | BOARDING → DEPARTED → ARRIVED | Driver Today "Start trip" | 🧱 |
+| GET/POST | `/booking/routes` | GET: BRANCH_MANAGER, COUNTER_AGENT, FLEET_MANAGER · POST: BRANCH_MANAGER | `RouteRow[]` · `{ originCity, destinationCity, durationMinutes, basePrice }` → `RouteRow`. One route per city pair (409) | Web · Trips & booking, Schedule | ✅ |
+| GET/POST | `/booking/trips` | GET: BRANCH_MANAGER, COUNTER_AGENT, FLEET_MANAGER · POST: BRANCH_MANAGER | `?date=&status=` → `Paginated<TripRow>` (one Cameroon day). POST `{ routeId, busId, driverId?, departureAt, price?, originBranchId?, destinationBranchId? }` → `TripRow`. **Refuses** a bus not ACTIVE (409), a driver with no licence or one that ends before arrival (400), a bus or driver already on a trip at that time (409, under a lock), branches not in the route's cities. A branch manager schedules from their own branch | Web · Schedule, Dashboard departures | ✅ |
+| PATCH | `/booking/trips/:id/status` | BRANCH_MANAGER (departure branch), DRIVER (own trip) | `{ status: BOARDING \| DEPARTED \| ARRIVED }` → `DriverTrip`. Forward only (409); a bus in maintenance cannot leave | Driver Today "Start trip" | ✅ |
+| GET | `/booking/trips/driver` | DRIVER | `DriverTrip[]`: my trips from a week ago to two weeks ahead, passengers (boarded / sold) and parcels (loaded / could be loaded) | Staff · Driver Today, My trips | ✅ |
+| GET | `/booking/schedule?week=YYYY-MM-DD` | BRANCH_MANAGER, FLEET_MANAGER | `ScheduleWeek`: the week's departures of the manager's branch (owner and fleet manager: every branch) per route, and "Needs attention" (bus in maintenance, no driver, licence ends within a month of the trip, service due before arrival) | Web · Schedule | ✅ |
+
+Booking rules: only an **ACTIVE** bus is put on a trip or sold; a driver whose licence ends before arrival is never scheduled; a seat is never sold twice (unique `(tripId, seatNumber)` in a transaction); cash tickets pass `takenBy`, Mobile Money goes through `payments.create` like parcels.
 
 ## 2. Fleet & Maintenance · Ngwese Fidel
 
