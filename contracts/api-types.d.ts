@@ -176,11 +176,12 @@ export interface CreateTicketInput {
   seatNumber: number;
   passengerName: string;
   passengerIdNumber?: string;
-  paymentMethod: PaymentMethod;
-  payerPhone: string;
+  paymentMethod: PaymentMethod; // CASH only at the counter (counter agent, branch manager)
+  payerPhone?: string; // Mobile Money number that pays; required unless CASH
 }
 
-// POST /booking/tickets, GET /booking/tickets/mine (array)   Screen: E-ticket, Home "Next trip"
+// POST /booking/tickets, GET /booking/tickets/:id, GET /booking/tickets/mine (array)   Screen: Pay, E-ticket, Home "Next trip"
+// RESERVED while Mobile Money waits for the phone (show no QR yet); PAID = valid ticket, code + QR
 export interface Ticket {
   id: string;
   code: string; // "TK-58104", also the QR content

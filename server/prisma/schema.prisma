@@ -338,7 +338,10 @@ model Ticket {
   passenger         User         @relation(fields: [passengerId], references: [id])
   passengerName     String
   passengerIdNumber String?
-  seatNumber        Int
+  // The seat this ticket holds; null once it is given back (cancelled, refunded, payment failed) so it can be
+  // sold again. The unique (tripId, seatNumber) below then still forbids two tickets holding the same seat.
+  seatNumber        Int?
+  releasedSeat      Int? // the seat number of a ticket that gave its seat back (shown in its history)
   status            TicketStatus @default(RESERVED)
   price             Int
   bookingFee        Int          @default(0)

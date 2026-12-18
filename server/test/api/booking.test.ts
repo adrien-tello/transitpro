@@ -1,7 +1,8 @@
 import bcrypt from 'bcryptjs';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { prisma } from '../../src/lib/prisma';
 import { dayKey } from '../../src/modules/finance/finance.service';
+import { installFakeNotchPay, provider } from '../fake-notchpay';
 import { PASSWORD, as, auditLine, buildWorld, type AgencyWorld } from '../world';
 
 let a: AgencyWorld;
@@ -256,5 +257,99 @@ describe('Search and seat map', () => {
     const maintenance = await trip(a, 14, 240, 3000, { status: 'IN_MAINTENANCE' });
     expect((await as(null).get(`/booking/trips/${maintenance}/seats`)).status).toBe(404);
     expect((await as(null).get('/booking/trips/nope/seats')).status).toBe(404);
+  });
+});
+
+// ─────────────── Book and pay ───────────────
+
+describe('Book and pay', () => {
+  let open: string; // a trip on sale, 30 seats
+  const customer = 'customer@transitpro.test';
+  let other: string; // a second customer
+  const momo = (seatNumber: number, over: object = {}) => ({ tripId: open, seatNumber, passengerName: 'Marie Ekane', paymentMethod: 'MTN_MOMO', payerPhone: '670000000', ...over });
+
+  beforeAll(async () => {
+    open = (
+      await prisma.trip.create({
+        data: { agencyId: a.id, routeId: routeA, originBranchId: a.origin, destinationBranchId: a.destination, departureAt: new Date(Date.now() + 2 * DAY), arrivalEta: new Date(Date.now() + 2 * DAY + 4 * HOUR), price: 6000, busId: await newBus(a, { capacity: 30 }), driverId: driverA },
+      })
+    ).id;
+    other = (await prisma.user.create({ data: { email: 'second@customer.test', fullName: 'Paul Ekane', role: 'CUSTOMER', passwordHash: await bcrypt.hash(PASSWORD, 4) } })).email;
+  });
+  beforeEach(() => {
+    provider.reset();
+    installFakeNotchPay();
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('holds the seat while Mobile Money waits, then the ticket is PAID', async () => {
+    const r = await as(customer).post('/booking/tickets', momo(14));
+    expect(r.status).toBe(201);
+    expect(r.body.data).toMatchObject({ status: 'RESERVED', seatNumber: 14, price: 6000, bookingFee: 150, originBranch: 'Akwa', destinationBranch: 'Mvan', payment: { method: 'MTN_MOMO', status: 'PENDING' } });
+    expect(r.body.data.code).toMatch(/^TK-/);
+    expect(await auditLine({ action: 'booking.ticket_sale' })).toBeTruthy();
+    const pay = await prisma.payment.findFirstOrThrow({ where: { ticket: { id: r.body.data.id } } });
+    expect(pay).toMatchObject({ amount: 6150, purpose: 'TICKET', status: 'PENDING' });
+    // The seat is taken for everybody else while the phone waits
+    expect((await as(other).post('/booking/tickets', momo(14))).status).toBe(409);
+    expect((await as(null).get(`/booking/trips/${open}/seats`)).body.data.seats[13].taken).toBe(true);
+    for (const t of provider.payments.values()) t.status = 'complete';
+    const paid = await as(customer).get(`/booking/tickets/${r.body.data.id}`);
+    expect(paid.body.data).toMatchObject({ status: 'PAID', payment: { status: 'SUCCEEDED' } });
+  });
+
+  it('gives the seat back when the payment fails', async () => {
+    provider.nextPayment = 'failed';
+    const r = await as(customer).post('/booking/tickets', momo(20));
+    const failed = await as(customer).get(`/booking/tickets/${r.body.data.id}`);
+    expect(failed.body.data).toMatchObject({ status: 'CANCELLED', seatNumber: 20, payment: { status: 'FAILED' } });
+    expect((await as(null).get(`/booking/trips/${open}/seats`)).body.data.seats[19].taken).toBe(false);
+    expect((await as(other).post('/booking/tickets', momo(20))).status).toBe(201); // sold again
+  });
+
+  it('never sells the same seat twice, even at the same second', async () => {
+    const results = await Promise.all([as(customer).post('/booking/tickets', momo(22)), as(other).post('/booking/tickets', momo(22)), as(customer).post('/booking/tickets', momo(22))]);
+    expect(results.map((r) => r.status).sort()).toEqual([201, 409, 409]);
+    expect(await prisma.ticket.count({ where: { tripId: open, seatNumber: 22 } })).toBe(1);
+  });
+
+  it('charges +500 in the first two rows', async () => {
+    const r = await as(customer).post('/booking/tickets', momo(3));
+    expect(r.body.data).toMatchObject({ price: 6500, bookingFee: 150 });
+  });
+
+  it('sells cash only at the counter: PAID at once, in the agent’s cash of the day', async () => {
+    expect((await as(customer).post('/booking/tickets', momo(25, { paymentMethod: 'CASH', payerPhone: undefined }))).status).toBe(400);
+    const r = await as(a.email.agent).post('/booking/tickets', momo(25, { paymentMethod: 'CASH', payerPhone: undefined, passengerName: 'Walk-in Passenger' }));
+    expect(r.status).toBe(201);
+    expect(r.body.data).toMatchObject({ status: 'PAID', bookingFee: 0, price: 6000, passengerName: 'Walk-in Passenger', payment: { method: 'CASH', status: 'SUCCEEDED' } });
+    const day = await prisma.cashRemittance.findFirstOrThrow({ where: { employeeId: await employeeOf(a.email.agent), status: 'OPEN' }, include: { entries: true } });
+    expect(day.entries).toEqual(expect.arrayContaining([expect.objectContaining({ purpose: 'TICKET', amount: 6000 })]));
+  });
+
+  it('refuses another branch, another agency, a bus in maintenance, a bus already gone and a missing seat', async () => {
+    expect((await as(a.email.destAgent).post('/booking/tickets', momo(26, { paymentMethod: 'CASH' }))).status).toBe(403); // the trip leaves from Akwa
+    expect((await as(b.email.agent).post('/booking/tickets', momo(26, { paymentMethod: 'CASH' }))).status).toBe(404);
+    expect((await as(customer).post('/booking/tickets', momo(31))).status).toBe(400); // 30 seats
+    expect((await as(customer).post('/booking/tickets', momo(26, { payerPhone: undefined }))).status).toBe(400);
+    const busId = (await prisma.trip.findUniqueOrThrow({ where: { id: open } })).busId;
+    await prisma.bus.update({ where: { id: busId }, data: { status: 'IN_MAINTENANCE' } });
+    expect((await as(customer).post('/booking/tickets', momo(26))).status).toBe(404);
+    await prisma.bus.update({ where: { id: busId }, data: { status: 'ACTIVE' } });
+    await prisma.trip.update({ where: { id: open }, data: { status: 'DEPARTED' } });
+    expect((await as(customer).post('/booking/tickets', momo(26))).status).toBe(404);
+    await prisma.trip.update({ where: { id: open }, data: { status: 'SCHEDULED' } });
+    expect((await as(a.email.driver).post('/booking/tickets', momo(26))).status).toBe(403);
+  });
+
+  it('lists my tickets, upcoming first, and never shows another customer’s ticket', async () => {
+    const mine = (await as(customer).get('/booking/tickets/mine')).body.data;
+    expect(mine.length).toBeGreaterThan(0);
+    expect(mine.every((t: { passengerName: string }) => t.passengerName === 'Marie Ekane')).toBe(true);
+    const otherTicket = (await as(other).get('/booking/tickets/mine')).body.data[0];
+    expect((await as(customer).get(`/booking/tickets/${otherTicket.id}`)).status).toBe(404);
+    expect((await as(a.email.agent).get(`/booking/tickets/${otherTicket.id}`)).status).toBe(200); // staff of the agency
+    expect((await as(b.email.agent).get(`/booking/tickets/${otherTicket.id}`)).status).toBe(404);
+    expect((await as(a.email.agent).get('/booking/tickets/mine')).status).toBe(403);
   });
 });

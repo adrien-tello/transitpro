@@ -113,8 +113,9 @@ Web dashboard after login: if `me.agency.status` is `PENDING`, show the "waiting
 |---|---|---|---|---|---|
 | GET | `/booking/trips/search?from=&to=&date=&sort=earliest\|cheapest\|rating` | public | `TripSearchResult[]`: trips of verified agencies, still to leave, on an ACTIVE bus (cities case-insensitive, one Cameroon day). Seats left count pending, paid and boarded tickets. Tags CHEAPEST, BEST_RATED, FASTEST (one each). No phone or email | Customer · Search results | ✅ |
 | GET | `/booking/trips/:id/seats` | public | `SeatMap`: rows of 4 (2 + aisle + 2), first 2 rows +500 FCFA, taken = pending, paid or boarded. 404 when the trip is not on sale | Customer · Choose a seat | ✅ |
-| POST | `/booking/tickets` | CUSTOMER | `tripId, seatNumber, passengerName, passengerIdNumber, paymentMethod, payerPhone` → ticket + payment (via Payments: MoMo prompt or cash) | Customer · Pay | 🧱 |
-| GET | `/booking/tickets/mine` | CUSTOMER | My tickets (next trip first) | Customer · Home, E-ticket | 🧱 |
+| POST | `/booking/tickets` | CUSTOMER (Mobile Money), COUNTER_AGENT / BRANCH_MANAGER (cash or Mobile Money, departures of their branch) | `{ tripId, seatNumber, passengerName, passengerIdNumber?, paymentMethod, payerPhone? }` → `Ticket`. **One seat, one ticket**: the trip is locked while a seat is sold, unique `(tripId, seatNumber)` is the last guard (409 "seat taken"). Mobile Money: RESERVED until the phone approves, then PAID; failed / expired: CANCELLED and the seat is free again. Cash: PAID at once, counted in the seller's cash (`takenBy`). Price +500 in the first 2 rows; +150 booking fee for app tickets | Customer · Pay | ✅ |
+| GET | `/booking/tickets/:id` | the passenger, or staff of the agency | `Ticket`; a ticket waiting for Mobile Money is checked with Notch Pay first (the Pay screen asks until PAID) | Customer · Pay, E-ticket | ✅ |
+| GET | `/booking/tickets/mine` | CUSTOMER | `Ticket[]`: upcoming first (soonest on top), then past ones | Customer · Home, My trips, E-ticket | ✅ |
 | POST | `/booking/tickets/:id/cancel` | CUSTOMER | Cancel before departure | E-ticket | 🧱 |
 | POST | `/booking/reviews` | CUSTOMER | Rate a trip I travelled on (once per trip) | after trip | 🧱 |
 | POST | `/booking/tickets/:code/board` | DRIVER, COUNTER_AGENT | Scan ticket QR at boarding | Staff · Driver Today | 🧱 |
