@@ -183,3 +183,78 @@ describe('The week (Schedule page)', () => {
     expect((await as(a.email.driver).get('/booking/schedule')).status).toBe(403);
   });
 });
+
+// ─────────────── Search and seats (public) ───────────────
+
+describe('Search and seat map', () => {
+  const day = dayKey(new Date(Date.now() + 3 * DAY));
+  const dep = (hour: number) => new Date(`${day}T${String(hour).padStart(2, '0')}:00:00+01:00`);
+  let cheapA: string;
+  let fastB: string;
+  let customer: string;
+  const trip = async (w: AgencyWorld, hour: number, minutes: number, price: number, bus: object = {}, over: object = {}) => {
+    const t = await prisma.trip.findUniqueOrThrow({ where: { id: w.tripId } });
+    return (
+      await prisma.trip.create({
+        data: { agencyId: w.id, routeId: t.routeId, originBranchId: w.origin, destinationBranchId: w.destination, departureAt: dep(hour), arrivalEta: new Date(dep(hour).getTime() + minutes * 60_000), price, busId: await newBus(w, { capacity: 30, ...bus }), ...over },
+      })
+    ).id;
+  };
+
+  beforeAll(async () => {
+    customer = (await prisma.user.findFirstOrThrow({ where: { email: 'customer@transitpro.test' } })).id;
+    await prisma.agency.update({ where: { id: b.id }, data: { ratingAvg: 4.73, badgeUntil: new Date(Date.now() + 100 * DAY) } });
+    cheapA = await trip(a, 6, 240, 4000);
+    await trip(b, 8, 240, 6500); // best rated agency
+    fastB = await trip(b, 9, 200, 7000, { busClass: 'VIP' });
+    await trip(a, 10, 240, 3000, { status: 'IN_MAINTENANCE' }); // never offered
+    await trip(a, 11, 240, 3000, {}, { status: 'CANCELLED' }); // never offered
+    // Seats on the cheap trip: 2 paid, 1 waiting for Mobile Money, 1 cancelled (free again)
+    const ticket = (seatNumber: number, status: 'PAID' | 'RESERVED' | 'CANCELLED') =>
+      prisma.ticket.create({ data: { code: `TK-S${seatNumber}-${status}`, tripId: cheapA, passengerId: customer, passengerName: 'Marie Ekane', seatNumber, status, price: 4000 } });
+    await ticket(1, 'PAID');
+    await ticket(2, 'PAID');
+    await ticket(5, 'RESERVED');
+    await ticket(9, 'CANCELLED');
+  });
+
+  it('offers trips of verified agencies on active buses, with seats left and tags', async () => {
+    const r = await as(null).get(`/booking/trips/search?from=douala&to=YAOUNDÉ&date=${day}`);
+    expect(r.status).toBe(200);
+    const trips = r.body.data;
+    expect(trips.map((t: { price: number }) => t.price)).toEqual([4000, 6500, 7000]); // earliest first; maintenance and cancelled left out
+    expect(trips[0]).toMatchObject({ tripId: cheapA, originCity: 'Douala', destinationCity: 'Yaoundé', durationMinutes: 240, seatsLeft: 27, tag: 'CHEAPEST' });
+    expect(trips[1]).toMatchObject({ tag: 'BEST_RATED', agency: { name: 'beta Voyages', initials: 'BV', verified: true, rating: 4.7 } });
+    expect(trips[2]).toMatchObject({ tripId: fastB, busClass: 'VIP', durationMinutes: 200, tag: 'FASTEST' });
+    expect(JSON.stringify(r.body)).not.toMatch(/contact@|\+237/); // no agency email or phone
+    expect((await as(null).get(`/booking/trips/search?from=Douala&to=Yaoundé&date=${day}&sort=cheapest`)).body.data[0].price).toBe(4000);
+    expect((await as(null).get(`/booking/trips/search?from=Douala&to=Yaoundé&date=${day}&sort=rating`)).body.data[0].agency.name).toBe('beta Voyages');
+    expect((await as(null).get(`/booking/trips/search?from=Douala&to=Yaoundé&date=tomorrow`)).status).toBe(400);
+  });
+
+  it('hides an agency that is not verified, and departures that already left today', async () => {
+    await prisma.agency.update({ where: { id: b.id }, data: { status: 'SUSPENDED' } });
+    const r = await as(null).get(`/booking/trips/search?from=Douala&to=Yaoundé&date=${day}`);
+    expect(r.body.data.map((t: { agency: { name: string } }) => t.agency.name)).toEqual(['alpha Voyages']);
+    await prisma.agency.update({ where: { id: b.id }, data: { status: 'APPROVED' } });
+    const left = await prisma.trip.create({
+      data: { agencyId: a.id, routeId: routeA, originBranchId: a.origin, destinationBranchId: a.destination, departureAt: new Date(Date.now() - HOUR), arrivalEta: new Date(Date.now() + 3 * HOUR), price: 6000, busId: await newBus(a) },
+    });
+    const today = (await as(null).get(`/booking/trips/search?from=Douala&to=Yaoundé&date=${dayKey(new Date())}`)).body.data;
+    expect(today.map((t: { tripId: string }) => t.tripId)).not.toContain(left.id);
+  });
+
+  it('draws the seat map: rows of four, front rows, taken seats', async () => {
+    const r = await as(null).get(`/booking/trips/${cheapA}/seats`);
+    expect(r.status).toBe(200);
+    const map = r.body.data;
+    expect(map).toMatchObject({ tripId: cheapA, price: 4000, frontRowExtra: 500, rows: 8, seatsPerRow: 4 });
+    expect(map.seats).toHaveLength(30);
+    expect(map.seats.filter((s: { taken: boolean }) => s.taken).map((s: { number: number }) => s.number)).toEqual([1, 2, 5]); // 9 was cancelled
+    expect(map.seats[8]).toMatchObject({ number: 9, row: 3, front: false, taken: false });
+    expect(map.seats[7]).toMatchObject({ number: 8, row: 2, front: true });
+    const maintenance = await trip(a, 14, 240, 3000, { status: 'IN_MAINTENANCE' });
+    expect((await as(null).get(`/booking/trips/${maintenance}/seats`)).status).toBe(404);
+    expect((await as(null).get('/booking/trips/nope/seats')).status).toBe(404);
+  });
+});

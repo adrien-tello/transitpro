@@ -4,7 +4,7 @@ import { agencyIdOf, employeeIdOf, requireAuth, requireRole } from '../../middle
 import { validate } from '../../middleware/validate';
 import { notImplemented } from '../../lib/http-error';
 import { audit } from '../../lib/audit';
-import { createRouteSchema, createTripSchema, idParam, scheduleQuery, tripListQuery, tripStatusSchema } from './booking.schemas';
+import { createRouteSchema, createTripSchema, idParam, scheduleQuery, searchQuery, tripListQuery, tripStatusSchema } from './booking.schemas';
 import * as booking from './booking.service';
 
 // Server owner: Ngwese Fidel (Booking & Ticketing), after Joy. UML owner: Adrien Tello.
@@ -19,11 +19,11 @@ export const bookingRouter = Router();
 const staff = (req: Request): booking.BookingContext => ({ agencyId: agencyIdOf(req), employeeId: employeeIdOf(req), role: req.user!.role });
 
 // Public (customer app, no login needed to search)
-bookingRouter.get('/trips/search', async () => {
-  throw notImplemented('Search trips (from, to, date)');
+bookingRouter.get('/trips/search', validate({ query: searchQuery }), async (req, res) => {
+  res.json({ data: await booking.search(req.query as unknown as z.infer<typeof searchQuery>) });
 });
-bookingRouter.get('/trips/:id/seats', async () => {
-  throw notImplemented('Seat map of a trip');
+bookingRouter.get('/trips/:id/seats', validate({ params: idParam }), async (req, res) => {
+  res.json({ data: await booking.seatMap(String(req.params.id)) });
 });
 
 bookingRouter.use(requireAuth);

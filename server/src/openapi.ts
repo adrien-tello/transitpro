@@ -100,6 +100,8 @@ const SUMMARY: Record<string, string> = {
   'GET /finance/remittances/mine': 'My cash to hand in (staff app)',
   'POST /finance/remittances/{id}/close': 'Branch manager closes a day of cash: SETTLED or SHORT',
   'GET /finance/reports/{kind}': 'A monthly report as a PDF: monthly, cash, buses, parcels or staff',
+  'GET /booking/trips/search': 'Search trips of verified agencies (public)',
+  'GET /booking/trips/{id}/seats': 'Seat map of a trip on sale (public)',
   'GET /booking/trips/driver': 'My trips as a driver (a week back, two weeks ahead)',
   'GET /booking/routes': 'Routes of the agency',
   'POST /booking/routes': 'Add a route',

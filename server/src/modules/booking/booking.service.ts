@@ -1,9 +1,9 @@
 import type { Prisma, Role, TripStatus } from '@prisma/client';
-import type { DriverTrip, Paginated, RouteRow, ScheduleAlert, ScheduleTrip, ScheduleWeek, TripRow } from '@contracts/api-types';
+import type { AgencyBadge, DriverTrip, Paginated, RouteRow, ScheduleAlert, ScheduleTrip, ScheduleWeek, SeatMap, TripRow, TripSearchResult } from '@contracts/api-types';
 import { prisma } from '../../lib/prisma';
 import { badRequest, conflict, forbidden, notFound } from '../../lib/http-error';
 import { cameroonDay, dayKey } from '../finance/finance.service';
-import type { CreateRouteInput, CreateTripInput, TripListQuery } from './booking.schemas';
+import type { CreateRouteInput, CreateTripInput, SearchQuery, TripListQuery } from './booking.schemas';
 
 // Booking & Ticketing. Server: Ngwese Fidel (after Joy). UML: Adrien Tello.
 //
@@ -350,4 +350,108 @@ function alerts(trips: WeekTrip[]): ScheduleAlert[] {
   for (const ts of services.values())
     out.push({ kind: 'SERVICE_DUE', message: `${ts[0].bus.plateNumber} service on ${shortDate(ts[0].bus.nextServiceDue!)}, it drives ${shortTime(ts[0].departureAt)}`, tripIds: ts.map((t) => t.id) });
   return out;
+}
+
+// ─────────────── Search and seats (customer app, public) ───────────────
+//
+// A seat is taken while its payment is pending (RESERVED), once paid (PAID) and after boarding (BOARDED).
+// Only trips of verified agencies, still to leave, on an ACTIVE bus are offered.
+
+export const SEAT_HELD: Prisma.TicketWhereInput = { status: { in: ['RESERVED', 'PAID', 'BOARDED'] } };
+export const SEATS_PER_ROW = 4; // 2 + aisle + 2
+export const FRONT_ROWS = 2;
+export const FRONT_ROW_EXTRA = 500; // FCFA, the first two rows
+
+const BADGE_COLORS = ['#F5C46B', '#9DB4F2', '#A7E3C4', '#F2A7A7', '#C9B6F2', '#F7D08A'];
+
+// The agency as customers see it: no phone, no email, no person
+export function agencyBadge(a: { id: string; slug: string; name: string; badgeUntil: Date | null; ratingAvg: number }): AgencyBadge {
+  const initials = a.name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join('');
+  const hash = [...a.slug].reduce((n, c) => (n * 31 + (c.codePointAt(0) ?? 0)) >>> 0, 7);
+  return { id: a.id, slug: a.slug, name: a.name, initials, color: BADGE_COLORS[hash % BADGE_COLORS.length], verified: !!a.badgeUntil && a.badgeUntil > new Date(), rating: Math.round(a.ratingAvg * 10) / 10 };
+}
+
+const OPEN_TRIP: Prisma.TripWhereInput = { status: { in: ['SCHEDULED', 'BOARDING'] }, bus: { status: 'ACTIVE' }, agency: { status: 'APPROVED' } };
+const agencyFields = { select: { id: true, slug: true, name: true, badgeUntil: true, ratingAvg: true } } as const;
+
+// GET /booking/trips/search?from=&to=&date=&sort=
+export async function search(q: SearchQuery, now = new Date()): Promise<TripSearchResult[]> {
+  const dayStart = new Date(Date.parse(`${q.date}T00:00:00+01:00`));
+  const from = dayStart > now ? dayStart : now; // today: only the departures still to come
+  const city = (name: string) => ({ city: { equals: name, mode: 'insensitive' as const } });
+  const trips = await prisma.trip.findMany({
+    where: { ...OPEN_TRIP, departureAt: { gte: from, lt: new Date(dayStart.getTime() + DAY_MS) }, originBranch: city(q.from), destinationBranch: city(q.to) },
+    include: {
+      agency: agencyFields,
+      originBranch: { select: { city: true } },
+      destinationBranch: { select: { city: true } },
+      bus: { select: { capacity: true, busClass: true } },
+      _count: { select: { tickets: { where: SEAT_HELD } } },
+    },
+  });
+  const results: TripSearchResult[] = trips.map((t) => ({
+    tripId: t.id,
+    agency: agencyBadge(t.agency),
+    originCity: t.originBranch.city,
+    destinationCity: t.destinationBranch.city,
+    departureAt: t.departureAt.toISOString(),
+    arrivalEta: t.arrivalEta.toISOString(),
+    durationMinutes: Math.round((t.arrivalEta.getTime() - t.departureAt.getTime()) / 60_000),
+    busClass: t.bus.busClass,
+    price: t.price,
+    seatsLeft: Math.max(0, t.bus.capacity - t._count.tickets),
+    tag: null,
+  }));
+  // Earliest first before tagging: two trips that tie (same rating, price or duration) give the tag to the earlier one
+  results.sort((x, y) => x.departureAt.localeCompare(y.departureAt));
+  tag(results);
+  const order: Record<SearchQuery['sort'], (x: TripSearchResult, y: TripSearchResult) => number> = {
+    earliest: (x, y) => x.departureAt.localeCompare(y.departureAt),
+    cheapest: (x, y) => x.price - y.price || x.departureAt.localeCompare(y.departureAt),
+    rating: (x, y) => y.agency.rating - x.agency.rating || x.departureAt.localeCompare(y.departureAt),
+  };
+  return results.sort(order[q.sort]);
+}
+
+// One tag per trip, each tag on one trip: the cheapest, then the best rated, then the fastest (2+ results only)
+function tag(results: TripSearchResult[]) {
+  const open = results.filter((r) => r.seatsLeft > 0);
+  if (open.length < 2) return;
+  const pick = (better: (x: TripSearchResult, y: TripSearchResult) => number, name: NonNullable<TripSearchResult['tag']>) => {
+    const best = open.filter((r) => !r.tag).sort(better)[0];
+    if (best) best.tag = name;
+  };
+  pick((x, y) => x.price - y.price, 'CHEAPEST');
+  pick((x, y) => y.agency.rating - x.agency.rating, 'BEST_RATED');
+  pick((x, y) => x.durationMinutes - y.durationMinutes, 'FASTEST');
+}
+
+// GET /booking/trips/:id/seats: the seat map of a trip still on sale
+export async function seatMap(tripId: string): Promise<SeatMap> {
+  const trip = await prisma.trip.findFirst({
+    where: { id: tripId, ...OPEN_TRIP },
+    include: { bus: { select: { plateNumber: true, busClass: true, capacity: true } }, tickets: { where: SEAT_HELD, select: { seatNumber: true } } },
+  });
+  if (!trip) throw notFound('Trip', 'This trip is not on sale');
+  const taken = new Set(trip.tickets.map((t) => t.seatNumber));
+  const rows = Math.ceil(trip.bus.capacity / SEATS_PER_ROW);
+  return {
+    tripId: trip.id,
+    busPlate: trip.bus.plateNumber,
+    busClass: trip.bus.busClass,
+    price: trip.price,
+    frontRowExtra: FRONT_ROW_EXTRA,
+    rows,
+    seatsPerRow: SEATS_PER_ROW,
+    seats: Array.from({ length: trip.bus.capacity }, (_, i) => {
+      const number = i + 1;
+      const row = Math.ceil(number / SEATS_PER_ROW);
+      return { number, row, taken: taken.has(number), front: row <= FRONT_ROWS };
+    }),
+  };
 }
