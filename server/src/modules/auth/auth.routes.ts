@@ -35,7 +35,7 @@ authRouter.post('/google', authLimiter, validate({ body: googleSchema }), async 
   res.json({ data: { user: authService.publicUser(user) } });
 });
 
-// Step 1: a 6-digit code goes by SMS to the phone of the account (same answer if the email is unknown)
+// Step 1: a 6-digit code goes by email to the account (same answer if the email is unknown)
 authRouter.post('/password/forgot', authLimiter, validate({ body: forgotPasswordSchema }), async (req, res) => {
   await authService.requestPasswordReset(req.body.email);
   res.json({ data: { ok: true } });

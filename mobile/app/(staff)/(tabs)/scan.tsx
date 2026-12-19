@@ -174,6 +174,8 @@ export default function ScanScreen() {
           destination={trip.data?.destinationCity}
           parcelsLoaded={trip.data?.parcelsLoaded}
           parcelsTotal={trip.data?.parcelsTotal}
+          passengersBoarded={trip.data?.passengersBoarded}
+          passengersTotal={trip.data?.passengersTotal}
           onScanNext={scanNext}
           onPassengerList={() => router.push({ pathname: '/(staff)/trip-passengers', params: { tripId: trip.data?.tripId } } as never)}
         />
@@ -188,6 +190,8 @@ function ResultSheet({
   destination,
   parcelsLoaded,
   parcelsTotal,
+  passengersBoarded,
+  passengersTotal,
   onScanNext,
   onPassengerList,
 }: {
@@ -196,6 +200,8 @@ function ResultSheet({
   destination?: string;
   parcelsLoaded?: number;
   parcelsTotal?: number;
+  passengersBoarded?: number;
+  passengersTotal?: number;
   onScanNext: () => void;
   onPassengerList: () => void;
 }) {
@@ -260,7 +266,16 @@ function ResultSheet({
           <CheckRow strong="Paid" rest={PAY_LABEL[t.payment.method] ?? ''} />
           <CheckRow tone="warn" strong="Check the CNI" rest={`name ${t.passengerName}`} />
         </View>
-        <PrimaryButton title="Boarded · scan next" icon="check" onPress={onScanNext} />
+        {/* The board API call already ran when the QR was scanned (there is no separate
+            "preview" endpoint yet), so this confirms rather than commits. If the CNI
+            doesn't match, there is no undo here today — use Passenger list to sort it out
+            with the branch. A real confirm-before-commit needs a read-only lookup endpoint
+            from Booking (see docs/API.md: POST /booking/tickets/:code/board is the only one). */}
+        <PrimaryButton
+          title={passengersBoarded != null && passengersTotal != null ? `Confirm boarding · ${passengersBoarded}/${passengersTotal}` : 'Confirm boarding'}
+          icon="check"
+          onPress={onScanNext}
+        />
         <OutlineButton title="Passenger list" onPress={onPassengerList} />
       </Sheet>
     );

@@ -115,7 +115,7 @@ export default function StaffProfileScreen() {
           <Row
             icon="lock"
             label="Change password"
-            onPress={() => router.push('/(auth)/forgot-password')}
+            onPress={() => router.push('/(staff)/change-password' as never)}
             border
           />
         </View>

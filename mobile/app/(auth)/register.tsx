@@ -9,11 +9,11 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import Svg, { Path, Line } from 'react-native-svg';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors } from '@/theme/colors';
 import { useRegister, useGoogleAuth } from '@/modules/auth/auth.queries';
+import { Icon } from '@/components/ui';
 
 function isValidEmail(s: string) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.trim()); }
 
@@ -21,11 +21,11 @@ export default function RegisterScreen() {
   const router = useRouter();
   const { mutate: register, isPending, error } = useRegister();
   const { promptAsync: promptGoogle, isPending: googlePending, error: googleError } = useGoogleAuth();
-  const [fullName, setFullName] = useState('Marie Ekane');
-  const [email, setEmail] = useState('marie.ekane@gmail.com');
-  const [phone, setPhone] = useState('+237 6 77 18 18 90');
+  const [fullName, setFullName] = useState('');
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
-  const [accepted, setAccepted] = useState(true);
+  const [accepted, setAccepted] = useState(false);
   const [showPw, setShowPw] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
@@ -108,18 +108,7 @@ export default function RegisterScreen() {
                 />
                 {f.secure && (
                   <TouchableOpacity onPress={() => setShowPw(v => !v)} style={styles.eyeBtn}>
-                    {showPw ? (
-                      <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
-                        <Path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
-                        <Path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
-                        <Line x1="1" y1="1" x2="23" y2="23" />
-                      </Svg>
-                    ) : (
-                      <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
-                        <Path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                        <Path d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z" />
-                      </Svg>
-                    )}
+                    <Icon name={showPw ? 'eyeOff' : 'eye'} size={20} color={Colors.inkMuted} />
                   </TouchableOpacity>
                 )}
               </View>
