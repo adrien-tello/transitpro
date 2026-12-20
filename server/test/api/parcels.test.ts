@@ -39,7 +39,7 @@ describe('Register', () => {
     const parcelRow = await prisma.parcel.findFirstOrThrow({ where: { trackingCode: code }, include: { payments: true } });
     const fee = parcelRow.payments.find((payment) => payment.purpose === 'PARCEL_FEE');
     if (fee) {
-      const refundEntry = await prisma.cashEntry.findFirst({ where: { paymentId: fee.id } });
+      const refundEntry = await prisma.cashEntry.findFirst({ where: { paymentId: fee.id, amount: { lt: 0 } } });
       expect(refundEntry?.amount).toBeLessThan(0);
     }
   });
