@@ -360,6 +360,9 @@ describe('Book and pay', () => {
     const cancelled = await as(a.email.agent).post(`/booking/tickets/${ticketId}/cancel`);
     expect(cancelled.status).toBe(200);
     expect(cancelled.body.data).toMatchObject({ status: 'CANCELLED', seatNumber: 27, payment: { status: 'REFUNDED' } });
+    const ticketPayment = await prisma.ticket.findUniqueOrThrow({ where: { id: ticketId }, select: { paymentId: true } });
+    const cashEntry = await prisma.cashEntry.findFirst({ where: { paymentId: ticketPayment.paymentId! } });
+    expect(cashEntry?.amount).toBeLessThan(0);
     expect((await as(null).get(`/booking/trips/${open}/seats`)).body.data.seats[26].taken).toBe(false);
     const pdf = await as(a.email.agent).get(`/booking/tickets/${ticketId}/pdf`);
     expect(pdf.status).toBe(409);
@@ -399,6 +402,18 @@ describe('Reviews and boarding', () => {
     });
     boardingTripId = trip.id;
     const customer = await prisma.user.findFirstOrThrow({ where: { email: 'customer@transitpro.test' } });
+    const payment = await prisma.payment.create({
+      data: {
+        agencyId: a.id,
+        purpose: 'TICKET',
+        method: 'CASH',
+        amount: 6000,
+        platformFee: 600,
+        status: 'SUCCEEDED',
+        settledAt: new Date(),
+        payerId: customer.id,
+      },
+    });
     const ticket = await prisma.ticket.create({
       data: {
         code: 'TK-BOARD1',
@@ -408,18 +423,7 @@ describe('Reviews and boarding', () => {
         seatNumber: 12,
         status: 'PAID',
         price: 6000,
-        payment: {
-          create: {
-            agencyId: a.id,
-            purpose: 'TICKET',
-            method: 'CASH',
-            amount: 6000,
-            platformFee: 600,
-            status: 'SUCCEEDED',
-            settledAt: new Date(),
-            payerId: customer.id,
-          },
-        },
+        paymentId: payment.id,
       },
     });
     ticketId = ticket.id;
