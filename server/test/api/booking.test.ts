@@ -361,7 +361,7 @@ describe('Book and pay', () => {
     expect(cancelled.status).toBe(200);
     expect(cancelled.body.data).toMatchObject({ status: 'CANCELLED', seatNumber: 27, payment: { status: 'REFUNDED' } });
     const ticketPayment = await prisma.ticket.findUniqueOrThrow({ where: { id: ticketId }, select: { paymentId: true } });
-    const cashEntry = await prisma.cashEntry.findFirst({ where: { paymentId: ticketPayment.paymentId! } });
+    const cashEntry = await prisma.cashEntry.findFirst({ where: { paymentId: ticketPayment.paymentId!, amount: { lt: 0 } } });
     expect(cashEntry?.amount).toBeLessThan(0);
     expect((await as(null).get(`/booking/trips/${open}/seats`)).body.data.seats[26].taken).toBe(false);
     const pdf = await as(a.email.agent).get(`/booking/tickets/${ticketId}/pdf`);
