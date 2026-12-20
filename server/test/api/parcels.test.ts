@@ -24,18 +24,24 @@ describe('Register', () => {
     const code = reg.body.data.parcel.trackingCode as string;
     const edited = await as(a.email.agent).patch(`/parcels/${code}`, {
       receiverName: 'New Receiver',
-      weightKg: 5,
       sealNumber: `EDIT-${code}`,
       destinationBranchId: a.destination,
     });
     expect(edited.status).toBe(200);
-    expect(edited.body.data).toMatchObject({ receiver: { name: 'New Receiver' }, security: { weightAtRegistrationKg: 5, sealNumber: `EDIT-${code}` } });
+    expect(edited.body.data).toMatchObject({ receiver: { name: 'New Receiver' }, security: { sealNumber: `EDIT-${code}` } });
+    expect((await as(a.email.agent).patch(`/parcels/${code}`, { weightKg: 5 })).status).toBe(409);
     const receipt = await as(a.email.agent).get(`/parcels/${code}/receipt/pdf`);
     expect(receipt.status).toBe(200);
     expect(receipt.headers['content-type']).toMatch(/application\/pdf/);
     const cancelled = await as(a.email.agent).post(`/parcels/${code}/cancel`);
     expect(cancelled.status).toBe(200);
     expect(cancelled.body.data.status).toBe('RETURNED');
+    const parcelRow = await prisma.parcel.findFirstOrThrow({ where: { trackingCode: code }, include: { payments: true } });
+    const fee = parcelRow.payments.find((payment) => payment.purpose === 'PARCEL_FEE');
+    if (fee) {
+      const refundEntry = await prisma.cashEntry.findFirst({ where: { paymentId: fee.id } });
+      expect(refundEntry?.amount).toBeLessThan(0);
+    }
   });
   it('does not let another branch edit or cancel a parcel', async () => {
     const reg = await as(a.email.agent).post('/parcels', parcelBody(a));

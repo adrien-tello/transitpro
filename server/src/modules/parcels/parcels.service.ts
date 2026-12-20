@@ -302,6 +302,20 @@ export async function editParcel(idOrCode: string, input: EditParcelInput, ctx: 
   if (parcel.status !== 'REGISTERED') throw conflict('A parcel can be edited only before it is loaded');
   if (!worksAt(staff, parcel.originBranchId)) throw forbidden('Only staff of the departure branch can edit this parcel');
 
+  const feePayment = parcel.payments.find((payment) => payment.purpose === 'PARCEL_FEE');
+  if (feePayment && (feePayment.status === 'SUCCEEDED' || feePayment.status === 'PENDING')) {
+    const paidFields = ['declaredValue', 'weightKg', 'insured', 'homeDelivery', 'codAmount'] as const;
+    if (paidFields.some((field) => input[field] !== undefined)) {
+      throw conflict('A paid or pending parcel fee cannot be changed; cancel and register it again');
+    }
+  }
+  if (input.homeDelivery === true) {
+    const address = input.deliveryAddress ?? parcel.deliveryAddress;
+    if (!address || address.trim().length < 5) {
+      throw badRequest('Give the delivery address for a home delivery', { deliveryAddress: ['Give at least 5 characters'] });
+    }
+  }
+
   if (input.destinationBranchId) {
     const destination = await prisma.branch.findFirst({ where: { id: input.destinationBranchId, agencyId: ctx.agencyId }, select: { id: true } });
     if (!destination) throw badRequest('Unknown destination branch for this agency', { destinationBranchId: ['Choose one of your branches'] });
@@ -312,16 +326,8 @@ export async function editParcel(idOrCode: string, input: EditParcelInput, ctx: 
     if (used) throw conflict(`Seal ${input.sealNumber} was already used on another parcel`);
   }
 
-  const weightKg = input.weightKg ?? parcel.weightAtRegistrationKg;
-  const homeDelivery = input.homeDelivery ?? parcel.homeDelivery;
-  const insured = input.insured ?? parcel.insured;
-  const declaredValue = input.declaredValue ?? parcel.declaredValue;
-  const price = priceParcel({ weightKg, homeDelivery, insured, declaredValue });
-
   await prisma.$transaction(async (tx) => {
-    await tx.parcel.update({
-      where: { id: parcel.id },
-      data: {
+    await moveFrom(tx, parcel.id, 'REGISTERED', {
         ...(input.destinationBranchId ? { destinationBranchId: input.destinationBranchId } : {}),
         ...(input.senderName !== undefined ? { senderName: input.senderName } : {}),
         ...(input.senderPhone !== undefined ? { senderPhone: input.senderPhone } : {}),
@@ -338,21 +344,16 @@ export async function editParcel(idOrCode: string, input: EditParcelInput, ctx: 
         ...(input.deliveryAddress !== undefined && input.homeDelivery !== false ? { deliveryAddress: input.deliveryAddress } : {}),
         ...(input.insured !== undefined ? { insured: input.insured } : {}),
         ...(input.codAmount !== undefined ? { codAmount: input.codAmount } : {}),
-        fee: price.fee,
-        insuranceFee: price.insuranceFee,
+    });
+    await tx.parcelEvent.create({
+      data: {
+        parcelId: parcel.id,
+        type: 'EDITED',
+        actorId: staff.id,
+        branchId: parcel.originBranchId,
+        note: 'Parcel details edited before loading',
       },
     });
-    const agency = await tx.agency.findUniqueOrThrow({ where: { id: ctx.agencyId }, select: { commissionRate: true } });
-    for (const payment of parcel.payments) {
-      if (payment.purpose !== 'PARCEL_FEE') continue;
-      await tx.payment.update({
-        where: { id: payment.id },
-        data: {
-          amount: price.total,
-          platformFee: Math.round((price.total * agency.commissionRate) / 100),
-        },
-      });
-    }
   });
   return toDetail(await findParcel(parcel.id, ctx.agencyId));
 }
@@ -363,14 +364,48 @@ export async function cancelParcel(idOrCode: string, ctx: StaffContext): Promise
   if (parcel.status !== 'REGISTERED') throw conflict('A parcel can be cancelled only before it is loaded');
   if (!worksAt(staff, parcel.originBranchId)) throw forbidden('Only staff of the departure branch can cancel this parcel');
 
+  const feePayment = parcel.payments.find((payment) => payment.purpose === 'PARCEL_FEE');
+  if (feePayment?.status === 'PENDING') {
+    await payments.sync(feePayment.id);
+  }
+  const fresh = await findParcel(parcel.id, ctx.agencyId);
+  const freshFee = fresh.payments.find((payment) => payment.purpose === 'PARCEL_FEE');
+  if (freshFee?.status === 'PENDING') throw conflict('This parcel fee payment is still pending');
+
   await prisma.$transaction(async (tx) => {
-    await tx.parcel.update({ where: { id: parcel.id }, data: { status: 'RETURNED', currentHolderId: null } });
+    await moveFrom(tx, parcel.id, 'REGISTERED', {
+      status: 'RETURNED',
+      currentHolderId: null,
+      deliveryOtpHash: null,
+    });
+    await tx.parcelEvent.create({
+      data: {
+        parcelId: parcel.id,
+        type: 'CANCELLED',
+        actorId: staff.id,
+        branchId: parcel.originBranchId,
+        note: 'Parcel cancelled before loading',
+      },
+    });
     for (const payment of parcel.payments) {
       if (payment.purpose !== 'PARCEL_FEE') continue;
       if (payment.status === 'SUCCEEDED') {
-        await tx.payment.update({ where: { id: payment.id }, data: { status: 'REFUNDED', settledAt: new Date() } });
-      } else if (payment.status === 'PENDING') {
-        await tx.payment.update({ where: { id: payment.id }, data: { status: 'FAILED', settledAt: new Date(), failureReason: 'CANCELED' } });
+        if (payment.method === 'CASH') {
+          await tx.payment.update({ where: { id: payment.id }, data: { status: 'REFUNDED', settledAt: new Date() } });
+          await finance.recordCashRefund(tx, {
+            employeeId: staff.id,
+            branchId: parcel.originBranchId,
+          }, {
+            id: payment.id,
+            purpose: 'PARCEL_FEE',
+            amount: payment.amount,
+          });
+        } else {
+          await tx.payment.update({
+            where: { id: payment.id },
+            data: { failureReason: 'REFUND_PENDING' },
+          });
+        }
       }
     }
   });
@@ -403,7 +438,15 @@ export async function receiptPdf(idOrCode: string, ctx: StaffContext): Promise<B
   doc.text(`Seal: ${parcel.sealNumber}`);
   doc.text(`Status: ${parcel.status}`);
   doc.moveDown();
-  doc.font('Helvetica-Bold').fontSize(12).fillColor('#0e1726').text(`Paid: ${parcel.fee + parcel.insuranceFee} FCFA`);
+  const feePayment = parcel.payments.find((payment) => payment.purpose === 'PARCEL_FEE');
+  const paymentText = feePayment?.status === 'SUCCEEDED'
+    ? 'Paid'
+    : feePayment?.status === 'PENDING'
+      ? 'Payment pending'
+      : feePayment?.status === 'REFUNDED'
+        ? 'Refunded'
+        : 'Payment failed';
+  doc.font('Helvetica-Bold').fontSize(12).fillColor('#0e1726').text(`${paymentText}: ${parcel.fee + parcel.insuranceFee} FCFA`);
   doc.moveDown();
   doc.font('Helvetica').fontSize(9).fillColor('#5b6576').text('Keep this receipt and the parcel tracking code for collection and claims.');
   doc.end();
