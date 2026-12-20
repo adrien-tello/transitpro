@@ -1,7 +1,8 @@
 import type { Prisma, Role, TripStatus } from '@prisma/client';
-import type { AgencyBadge, DriverTrip, Paginated, RouteRow, ScheduleAlert, ScheduleTrip, ScheduleWeek, SeatMap, TripRow, TripSearchResult } from '@contracts/api-types';
+import type { DriverTrip, Paginated, RouteRow, ScheduleAlert, ScheduleTrip, ScheduleWeek, SeatMap, TripRow, TripSearchResult } from '@contracts/api-types';
 import { prisma } from '../../lib/prisma';
 import { badRequest, conflict, forbidden, notFound } from '../../lib/http-error';
+import { agencyBadge } from '../../lib/agency-badge';
 import { cameroonDay, dayKey } from '../finance/finance.service';
 import type { CreateRouteInput, CreateTripInput, SearchQuery, TripListQuery } from './booking.schemas';
 
@@ -361,20 +362,6 @@ export const SEAT_HELD: Prisma.TicketWhereInput = { status: { in: ['RESERVED', '
 export const SEATS_PER_ROW = 4; // 2 + aisle + 2
 export const FRONT_ROWS = 2;
 export const FRONT_ROW_EXTRA = 500; // FCFA, the first two rows
-
-const BADGE_COLORS = ['#F5C46B', '#9DB4F2', '#A7E3C4', '#F2A7A7', '#C9B6F2', '#F7D08A'];
-
-// The agency as customers see it: no phone, no email, no person
-export function agencyBadge(a: { id: string; slug: string; name: string; badgeUntil: Date | null; ratingAvg: number }): AgencyBadge {
-  const initials = a.name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]!.toUpperCase())
-    .join('');
-  const hash = [...a.slug].reduce((n, c) => (n * 31 + (c.codePointAt(0) ?? 0)) >>> 0, 7);
-  return { id: a.id, slug: a.slug, name: a.name, initials, color: BADGE_COLORS[hash % BADGE_COLORS.length], verified: !!a.badgeUntil && a.badgeUntil > new Date(), rating: Math.round(a.ratingAvg * 10) / 10 };
-}
 
 const OPEN_TRIP: Prisma.TripWhereInput = { status: { in: ['SCHEDULED', 'BOARDING'] }, bus: { status: 'ACTIVE' }, agency: { status: 'APPROVED' } };
 const agencyFields = { select: { id: true, slug: true, name: true, badgeUntil: true, ratingAvg: true } } as const;

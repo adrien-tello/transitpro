@@ -3,8 +3,9 @@ import type { Ticket } from '@contracts/api-types';
 import { prisma } from '../../lib/prisma';
 import { ticketCode } from '../../lib/codes';
 import { badRequest, conflict, forbidden, notFound } from '../../lib/http-error';
+import { agencyBadge } from '../../lib/agency-badge';
 import * as payments from '../payments/payments.service';
-import { FRONT_ROWS, FRONT_ROW_EXTRA, SEATS_PER_ROW, SEAT_HELD, agencyBadge, tripCode } from './booking.service';
+import { FRONT_ROWS, FRONT_ROW_EXTRA, SEATS_PER_ROW, SEAT_HELD, tripCode } from './booking.service';
 import type { BookTicketInput } from './booking.schemas';
 
 // Booking & Ticketing: selling a seat. The main transaction of the platform.

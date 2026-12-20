@@ -1,4 +1,4 @@
-import type { AgencyBadge, AgencyListItem, AgencyProfile, AgencyRegistered, BranchRow, Paginated, PendingAgency, PlatformOverview } from '@contracts/api-types';
+import type { AgencyListItem, AgencyProfile, AgencyRegistered, BranchRow, Paginated, PendingAgency, PlatformOverview } from '@contracts/api-types';
 import { prisma } from '../../lib/prisma';
 import { queueEmail } from '../../lib/email';
 import { addedByTeamEmail, applicationReceivedEmail, rejectedEmail, verifiedEmail } from './agencies.emails';
@@ -8,6 +8,7 @@ import type { CreateAgencyInput, RegisterAgencyInput } from './agencies.schemas'
 import { agenciesToPay } from '../payouts/payouts.service';
 import { sendWaiting } from '../hr/hr.service';
 import { env } from '../../config/env';
+import { agencyBadge } from '../../lib/agency-badge';
 
 // Owner: Lead (Fanyi Charllson). SaaS layer: agency sign-up and verification.
 
@@ -30,23 +31,6 @@ async function uniqueSlug(name: string): Promise<string> {
     const slug = n === 1 ? base : `${base}-${n}`;
     if (!(await prisma.agency.findUnique({ where: { slug }, select: { id: true } }))) return slug;
   }
-}
-
-const PUBLIC_BADGE_COLORS = ['#F5C46B', '#8FC7B6', '#A9B9E6', '#D9A5C1', '#A8C88A', '#E1A87A'];
-
-function publicBadge(a: { id: string; slug: string; name: string; badgeUntil: Date | null; ratingAvg: number }): AgencyBadge {
-  const words = a.name.normalize('NFD').replace(/[^A-Za-z0-9 ]/g, '').trim().split(/\s+/).filter(Boolean);
-  const initials = words.slice(0, 2).map((word) => word[0]).join('').toUpperCase();
-  const hash = [...a.slug].reduce((value, char) => (value * 31 + (char.codePointAt(0) ?? 0)) >>> 0, 7);
-  return {
-    id: a.id,
-    slug: a.slug,
-    name: a.name,
-    initials,
-    color: PUBLIC_BADGE_COLORS[hash % PUBLIC_BADGE_COLORS.length],
-    verified: !!a.badgeUntil && a.badgeUntil > new Date(),
-    rating: Math.round(a.ratingAvg * 10) / 10,
-  };
 }
 
 export async function listPublic(query: { q?: string; sort: 'rating' | 'name'; page: number; limit: number }): Promise<Paginated<AgencyListItem>> {
@@ -76,9 +60,9 @@ export async function listPublic(query: { q?: string; sort: 'rating' | 'name'; p
   ]);
   return {
     items: rows.map((agency) => ({
-      ...publicBadge(agency),
+      ...agencyBadge(agency),
       reviewCount: agency._count.reviews,
-      cities: [...new Set(agency.branches.map((branch) => branch.city))].sort(),
+      cities: [...new Set(agency.branches.map((branch) => branch.city))].sort((x, y) => x.localeCompare(y)),
     })),
     page: query.page,
     limit: query.limit,
@@ -104,13 +88,15 @@ export async function publicProfile(slug: string): Promise<AgencyProfile> {
   if (!agency) throw notFound('Agency');
 
   const now = new Date();
-  const doualaDay = new Date(now.getTime() + 3_600_000).toISOString().slice(0, 10);
-  const from = new Date(`${doualaDay}T00:00:00+01:00`);
+  const cameroonDay = new Date(now.getTime() + 3_600_000).toISOString().slice(0, 10);
+  const from = new Date(`${cameroonDay}T00:00:00+01:00`);
+  const dayEnd = new Date(from.getTime() + 86_400_000);
   const trips = await prisma.trip.findMany({
     where: {
       agencyId: agency.id,
-      departureAt: { gte: from, lt: new Date(from.getTime() + 86_400_000) },
-      status: { in: ['SCHEDULED', 'BOARDING', 'DEPARTED'] },
+      departureAt: { gte: now, lt: dayEnd },
+      status: { in: ['SCHEDULED', 'BOARDING'] },
+      bus: { status: 'ACTIVE' },
     },
     include: { destinationBranch: { select: { city: true } } },
     orderBy: { departureAt: 'asc' },
@@ -123,9 +109,9 @@ export async function publicProfile(slug: string): Promise<AgencyProfile> {
   const latest = agency.reviews[0];
 
   return {
-    ...publicBadge(agency),
+    ...agencyBadge(agency),
     reviewCount: agency._count.reviews,
-    cities: [...new Set((await prisma.branch.findMany({ where: { agencyId: agency.id }, select: { city: true } })).map((branch) => branch.city))].sort(),
+    cities: [...new Set((await prisma.branch.findMany({ where: { agencyId: agency.id }, select: { city: true } })).map((branch) => branch.city))].sort((x, y) => x.localeCompare(y)),
     verifiedAt: agency.verifiedAt?.toISOString() ?? agency.createdAt.toISOString(),
     since: (agency.verifiedAt ?? agency.createdAt).getUTCFullYear(),
     branchCount: agency.branches.length,

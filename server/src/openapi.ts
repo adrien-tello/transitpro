@@ -59,6 +59,8 @@ const SUMMARY: Record<string, string> = {
   'POST /agencies/admin/{id}/reactivate': 'Reactivate an agency',
   'POST /agencies/admin/{id}/approve': 'Approve an agency',
   'POST /agencies/admin/{id}/reject': 'Reject an agency with a reason',
+  'GET /agencies': 'List verified agencies',
+  'GET /agencies/{slug}': 'Public profile of a verified agency',
   'GET /parcels/track/{code}': 'Track a parcel (public, no personal data)',
   'POST /parcels': 'Register a parcel and take its fee',
   'GET /parcels': 'List and search parcels',
