@@ -84,6 +84,11 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
       - name: Build and start (2 copies of the API behind the gateway)
         run: docker compose up --build --detach --wait --wait-timeout 180 --scale server=2
       - name: Demo data
@@ -95,6 +100,14 @@ jobs:
           curl -fsS http://localhost:8080/api/v1/docs/openapi.json | grep -q '"openapi"'
           curl -fsS -c cookies -H 'Content-Type: application/json' -H 'Origin: http://localhost:8080' -d '{"email":"owner@savane.test","password":"Password123"}' http://localhost:8080/api/v1/auth/login | grep -q AGENCY_OWNER
           curl -fsS -b cookies http://localhost:8080/api/v1/auth/me | grep -q 'Savane Express'
+      - name: Install Playwright browser
+        working-directory: web
+        run: |
+          npm ci --ignore-scripts
+          ./node_modules/.bin/playwright install --with-deps chromium
+      - name: End-to-end exam scenarios
+        working-directory: web
+        run: npm run test:e2e
       - name: Logs
         if: failure()
         run: docker compose ps; docker compose logs --tail 100

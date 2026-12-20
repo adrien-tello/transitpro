@@ -32,10 +32,10 @@ hrRouter.use(requireAuth);
 // The owner prepares the team while the agency waits for verification (invites go out on approval)
 const agency = (req: Request) => agencyIdOf(req, { allowPending: true });
 
-hrRouter.get('/invites', requireRole('HR_OFFICER'), async (req, res) => {
+hrRouter.get('/invites', requireRole('HR_OFFICER', 'AGENCY_OWNER'), async (req, res) => {
   res.json({ data: await hr.listInvites(agency(req)) });
 });
-hrRouter.post('/invites', requireRole('HR_OFFICER'), validate({ body: createInviteSchema }), audit('hr.invite', (req) => `${req.body.email} · ${req.body.role}`), async (req, res) => {
+hrRouter.post('/invites', requireRole('HR_OFFICER', 'AGENCY_OWNER'), validate({ body: createInviteSchema }), audit('hr.invite', (req) => `${req.body.email} · ${req.body.role}`), async (req, res) => {
   res.status(201).json({ data: await hr.createInvite(agency(req), req.body, req.user!.id) });
 });
 // Bulk: a list read from a CSV, Excel or PDF file in the browser (max BULK_MAX rows)
