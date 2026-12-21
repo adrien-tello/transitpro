@@ -92,6 +92,8 @@ enum ParcelStatus {
 
 enum ParcelEventType {
   REGISTERED
+  EDITED
+  CANCELLED
   LOADED
   DEPARTED
   ARRIVED
