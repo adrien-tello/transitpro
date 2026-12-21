@@ -1,4 +1,6 @@
-# Unified class diagram (whole group)
+# Whole-system UML diagrams
+
+## Unified class diagram (whole group)
 
 | File | For |
 |---|---|
@@ -18,3 +20,13 @@ How to read it:
 - Each member's own module diagram shows every field of their classes.
 
 Source of truth: `server/prisma/schema.prisma`. If the schema changes, the diagram is redrawn.
+
+## Component, deployment and state machine diagrams
+
+| File | What it shows |
+|---|---|
+| [component-diagram.png](component-diagram.png) | The software parts: mobile app, web dashboard, web gateway, the API with its request pipeline, 11 business modules and shared libraries, the database and the 4 external services. The interfaces the API offers (REST, SSE events, OpenAPI) and which module uses which |
+| [deployment-diagram.png](deployment-diagram.png) | Where each part runs in production: phones and browsers, Render (static site + Docker web service, Frankfurt), Neon (managed PostgreSQL), external services, and GitHub Actions deploying through Render deploy hooks. Also the same system on a laptop or CI runner with Docker Compose |
+| [state-machine-ticket.png](state-machine-ticket.png) | The life of a ticket: RESERVED, PAID, BOARDED, CANCELLED, with the guards and actions in the code (seat held, cash refund, refund pending, boarding window). Below it, the trip states that decide when a ticket can board |
+
+Source of truth: `server/src/modules`, `render.yaml`, `docker-compose.yml`, `.github/workflows/ci.yml`. If they change, the diagrams are redrawn.

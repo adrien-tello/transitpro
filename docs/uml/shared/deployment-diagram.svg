@@ -1,0 +1,212 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1900" height="1300" viewBox="0 0 1900 1300" font-family="Inter, 'Segoe UI', Arial, sans-serif">
+<defs>
+  <style>@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap');</style>
+  <marker id="open" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+    <path d="M1 1 L11 6 L1 11" fill="none" stroke="#334155" stroke-width="1.5" stroke-linejoin="round"/></marker>
+  <marker id="openblue" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+    <path d="M1 1 L11 6 L1 11" fill="none" stroke="#1E4FD8" stroke-width="1.5" stroke-linejoin="round"/></marker>
+  <marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+    <path d="M1 1.5 L11 6 L1 10.5 Z" fill="#334155"/></marker>
+  <marker id="triblue" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+    <path d="M1 1.5 L11 6 L1 10.5 Z" fill="#1E4FD8"/></marker>
+</defs>
+<rect x="0" y="0" width="1900" height="1300" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.3"/>
+<rect x="40" y="30" width="5" height="36" rx="2" fill="#1E4FD8" stroke="none" stroke-width="1.3"/>
+<text x="58" y="47" font-size="22" font-weight="700" fill="#0F172A" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">TransitPro: Deployment Diagram</text>
+<text x="58" y="70" font-size="13.5" font-weight="400" fill="#64748B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">Where each part runs in production, and how the parts talk to each other</text>
+<text x="1860" y="40" font-size="13" font-weight="600" fill="#0F172A" text-anchor="end" font-family="Inter, 'Segoe UI', Arial, sans-serif">TransitPro · whole system</text>
+<text x="1860" y="58" font-size="12.5" font-weight="400" fill="#64748B" text-anchor="end" font-family="Inter, 'Segoe UI', Arial, sans-serif">Fanyi Charllson, Project Lead</text>
+<text x="1860" y="76" font-size="12.5" font-weight="400" fill="#64748B" text-anchor="end" font-family="Inter, 'Segoe UI', Arial, sans-serif">v1.0 · December 2026</text>
+<line x1="40" y1="92" x2="1860" y2="92" stroke="#E2E8F0" stroke-width="1"/>
+<text x="40" y="128" font-size="13" font-weight="700" fill="#0F172A" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">Users</text>
+<path d="M40,400 L54,386 L434,386 L420,400 Z" fill="#EEF2F7" stroke="#334155" stroke-width="1.3" stroke-linejoin="round"/>
+<path d="M420,400 L434,386 L434,576 L420,590 Z" fill="#E2E8F0" stroke="#334155" stroke-width="1.3" stroke-linejoin="round"/>
+<rect x="40" y="400" width="380" height="190" rx="0" fill="#FFFFFF" stroke="#334155" stroke-width="1.4"/>
+<text x="54" y="422" font-size="10.5" font-weight="500" fill="#64748B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">«device»</text>
+<text x="54" y="440" font-size="13.5" font-weight="700" fill="#0F172A" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">Smartphone (Android / iOS)</text>
+<rect x="56" y="454" width="340" height="120" rx="6" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.2"/>
+<path d="M372,464 h9 l5,5 v13 h-14 Z M381,464 v5 h5" fill="#FFFFFF" stroke="#334155" stroke-width="1.2" stroke-linejoin="round"/>
+<text x="68" y="473" font-size="10" font-weight="500" fill="#64748B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">«artifact»</text>
+<text x="68" y="490" font-size="12" font-weight="700" fill="#0F172A" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">TransitPro app</text>
+<text x="68" y="508.0" font-size="10.8" font-weight="400" fill="#1E293B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">Expo build (React Native)</text>
+<text x="68" y="523.5" font-size="10.8" font-weight="400" fill="#1E293B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">customer + staff screens</text>
+<text x="68" y="539.0" font-size="10.8" font-weight="400" fill="#1E293B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">camera (QR), GPS</text>
+<path d="M40,160 L54,146 L434,146 L420,160 Z" fill="#EEF2F7" stroke="#334155" stroke-width="1.3" stroke-linejoin="round"/>
+<path d="M420,160 L434,146 L434,336 L420,350 Z" fill="#E2E8F0" stroke="#334155" stroke-width="1.3" stroke-linejoin="round"/>
+<rect x="40" y="160" width="380" height="190" rx="0" fill="#FFFFFF" stroke="#334155" stroke-width="1.4"/>
+<text x="54" y="182" font-size="10.5" font-weight="500" fill="#64748B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">«device»</text>
+<text x="54" y="200" font-size="13.5" font-weight="700" fill="#0F172A" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">Computer</text>
+<rect x="56" y="214" width="340" height="120" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+<text x="68" y="233" font-size="10" font-weight="500" fill="#64748B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">«execution environment»</text>
+<text x="68" y="250" font-size="12" font-weight="700" fill="#0F172A" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">Web browser</text>
+<text x="68" y="270.0" font-size="10.8" font-weight="400" fill="#1E293B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">runs the dashboard bundle</text>
+<text x="68" y="285.5" font-size="10.8" font-weight="400" fill="#1E293B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">session: httpOnly cookie tp_session</text>
+<text x="68" y="301.0" font-size="10.8" font-weight="400" fill="#1E293B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">live updates: EventSource (SSE)</text>
+<rect x="500" y="110" width="790" height="750" rx="14" fill="#FAFBFD" stroke="#94A3B8" stroke-width="1.3" stroke-dasharray="7 5"/>
+<text x="520" y="136" font-size="13" font-weight="700" fill="#0F172A" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">«cloud»  Render · Frankfurt (EU), the region closest to Cameroon</text>
+<text x="520" y="154" font-size="11" font-weight="400" fill="#64748B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">PaaS: free plan, HTTPS certificates managed, deploy only when GitHub Actions asks (auto-deploy off)</text>
+<path d="M530,200 L544,186 L1274,186 L1260,200 Z" fill="#EEF2F7" stroke="#334155" stroke-width="1.3" stroke-linejoin="round"/>
+<path d="M1260,200 L1274,186 L1274,396 L1260,410 Z" fill="#E2E8F0" stroke="#334155" stroke-width="1.3" stroke-linejoin="round"/>
+<rect x="530" y="200" width="730" height="210" rx="0" fill="#FFFFFF" stroke="#334155" stroke-width="1.4"/>
+<text x="544" y="222" font-size="10.5" font-weight="500" fill="#64748B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">«node»  static site</text>
+<text x="544" y="240" font-size="13.5" font-weight="700" fill="#0F172A" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">transitpro-web</text>
+<rect x="546" y="254" width="330" height="140" rx="6" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.2"/>
+<path d="M852,264 h9 l5,5 v13 h-14 Z M861,264 v5 h5" fill="#FFFFFF" stroke="#334155" stroke-width="1.2" stroke-linejoin="round"/>
+<text x="558" y="273" font-size="10" font-weight="500" fill="#64748B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">«artifact»</text>
+<text x="558" y="290" font-size="12" font-weight="700" fill="#0F172A" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">dashboard bundle</text>
+<text x="558" y="308.0" font-size="10.8" font-weight="400" fill="#1E293B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">web/dist: index.html + assets</text>
+<text x="558" y="323.5" font-size="10.8" font-weight="400" fill="#1E293B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">built by: npm ci &amp;&amp; npm run build</text>
+<text x="558" y="339.0" font-size="10.8" font-weight="400" fill="#1E293B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">served from Render's CDN</text>
+<rect x="900" y="254" width="340" height="140" rx="6" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.2"/>
+<path d="M1216,264 h9 l5,5 v13 h-14 Z M1225,264 v5 h5" fill="#FFFFFF" stroke="#334155" stroke-width="1.2" stroke-linejoin="round"/>
+<text x="912" y="273" font-size="10" font-weight="500" fill="#64748B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">«configuration»</text>
+<text x="912" y="290" font-size="12" font-weight="700" fill="#0F172A" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">rewrite rules</text>
+<text x="912" y="308.0" font-size="10.8" font-weight="400" fill="#1E293B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">/api/*  →  transitpro-api /api/*</text>
+<text x="912" y="323.5" font-size="10.8" font-weight="400" fill="#1E293B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">/*  →  /index.html (SPA)</text>
+<text x="912" y="339.0" font-size="10.8" font-weight="400" fill="#1E293B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">one origin for page and API</text>
+<path d="M530,470 L544,456 L1274,456 L1260,470 Z" fill="#EEF2F7" stroke="#334155" stroke-width="1.3" stroke-linejoin="round"/>
+<path d="M1260,470 L1274,456 L1274,826 L1260,840 Z" fill="#E2E8F0" stroke="#334155" stroke-width="1.3" stroke-linejoin="round"/>
+<rect x="530" y="470" width="730" height="370" rx="0" fill="#FFFFFF" stroke="#334155" stroke-width="1.4"/>
+<text x="544" y="492" font-size="10.5" font-weight="500" fill="#64748B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">«node»  web service (Docker container)</text>
+<text x="544" y="510" font-size="13.5" font-weight="700" fill="#0F172A" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">transitpro-api</text>
+<rect x="546" y="524" width="698" height="300" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+<text x="558" y="543" font-size="10" font-weight="500" fill="#64748B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">«execution environment»</text>
+<text x="558" y="560" font-size="12" font-weight="700" fill="#0F172A" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">Node.js 22 (node:22-bookworm-slim, non-root user)</text>
+<rect x="560" y="576" width="320" height="232" rx="6" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.2"/>
+<path d="M856,586 h9 l5,5 v13 h-14 Z M865,586 v5 h5" fill="#FFFFFF" stroke="#334155" stroke-width="1.2" stroke-linejoin="round"/>
+<text x="572" y="595" font-size="10" font-weight="500" fill="#64748B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">«artifact»</text>
+<text x="572" y="612" font-size="12" font-weight="700" fill="#0F172A" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">server image</text>
+<text x="572" y="630.0" font-size="10.8" font-weight="400" fill="#1E293B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">server/Dockerfile (multi-stage)</text>
+<text x="572" y="645.5" font-size="10.8" font-weight="400" fill="#1E293B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">dist/ compiled TypeScript</text>
+<text x="572" y="661.0" font-size="10.8" font-weight="400" fill="#1E293B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">scripts/start.cjs:</text>
+<text x="572" y="676.5" font-size="10.8" font-weight="400" fill="#1E293B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">  1. prisma migrate deploy</text>
+<text x="572" y="692.0" font-size="10.8" font-weight="400" fill="#1E293B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">  2. node dist/server.js</text>
+<text x="572" y="707.5" font-size="10.8" font-weight="400" fill="#1E293B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">health: /api/health (alive)</text>
+<text x="572" y="723.0" font-size="10.8" font-weight="400" fill="#1E293B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">        /api/health/ready (DB)</text>
+<text x="572" y="738.5" font-size="10.8" font-weight="400" fill="#1E293B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">sweep: Mobile Money every 5 s</text>
+<rect x="900" y="576" width="330" height="232" rx="6" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.2"/>
+<path d="M1206,586 h9 l5,5 v13 h-14 Z M1215,586 v5 h5" fill="#FFFFFF" stroke="#334155" stroke-width="1.2" stroke-linejoin="round"/>
+<text x="912" y="595" font-size="10" font-weight="500" fill="#64748B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">«configuration»</text>
+<text x="912" y="612" font-size="12" font-weight="700" fill="#0F172A" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">settings</text>
+<text x="912" y="630.0" font-size="10.8" font-weight="400" fill="#1E293B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">environment variables (Render)</text>
+<text x="912" y="645.5" font-size="10.8" font-weight="400" fill="#1E293B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">secret file: production.env</text>
+<text x="912" y="661.0" font-size="10.8" font-weight="400" fill="#1E293B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">DEMO_MODE=true: sandbox money</text>
+<text x="912" y="676.5" font-size="10.8" font-weight="400" fill="#1E293B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">TRUST_PROXY=2 (Render + rewrite)</text>
+<text x="912" y="692.0" font-size="10.8" font-weight="400" fill="#1E293B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">JWT secret generated by Render</text>
+<text x="912" y="707.5" font-size="10.8" font-weight="400" fill="#1E293B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">no secret in git</text>
+<rect x="1370" y="110" width="490" height="290" rx="14" fill="#FAFBFD" stroke="#94A3B8" stroke-width="1.3" stroke-dasharray="7 5"/>
+<text x="1390" y="136" font-size="13" font-weight="700" fill="#0F172A" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">«cloud»  Neon (managed PostgreSQL)</text>
+<text x="1390" y="154" font-size="11" font-weight="400" fill="#64748B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">DBaaS: backups and point-in-time restore by Neon</text>
+<path d="M1390,190 L1404,176 L1844,176 L1830,190 Z" fill="#EEF2F7" stroke="#334155" stroke-width="1.3" stroke-linejoin="round"/>
+<path d="M1830,190 L1844,176 L1844,366 L1830,380 Z" fill="#E2E8F0" stroke="#334155" stroke-width="1.3" stroke-linejoin="round"/>
+<rect x="1390" y="190" width="440" height="190" rx="0" fill="#FFFFFF" stroke="#334155" stroke-width="1.4"/>
+<text x="1404" y="212" font-size="10.5" font-weight="500" fill="#64748B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">«node»  database server</text>
+<text x="1404" y="230" font-size="13.5" font-weight="700" fill="#0F172A" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">PostgreSQL</text>
+<rect x="1406" y="244" width="408" height="120" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+<text x="1418" y="263" font-size="10" font-weight="500" fill="#64748B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">«database»</text>
+<text x="1418" y="280" font-size="12" font-weight="700" fill="#0F172A" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">transitpro (production data)</text>
+<text x="1418" y="300.0" font-size="10.8" font-weight="400" fill="#1E293B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">separate from the development database</text>
+<text x="1418" y="315.5" font-size="10.8" font-weight="400" fill="#1E293B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">all agencies, isolated by agencyId</text>
+<text x="1418" y="331.0" font-size="10.8" font-weight="400" fill="#1E293B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">demo accounts seeded by a manual workflow</text>
+<rect x="1370" y="440" width="490" height="420" rx="14" fill="#FAFBFD" stroke="#94A3B8" stroke-width="1.3" stroke-dasharray="7 5"/>
+<text x="1390" y="466" font-size="13" font-weight="700" fill="#0F172A" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">External services (SaaS, HTTPS)</text>
+<path d="M1390,500 L1404,486 L1844,486 L1830,500 Z" fill="#EEF2F7" stroke="#334155" stroke-width="1.3" stroke-linejoin="round"/>
+<path d="M1830,500 L1844,486 L1844,556 L1830,570 Z" fill="#E2E8F0" stroke="#334155" stroke-width="1.3" stroke-linejoin="round"/>
+<rect x="1390" y="500" width="440" height="70" rx="0" fill="#FFFFFF" stroke="#334155" stroke-width="1.4"/>
+<text x="1404" y="522" font-size="10.5" font-weight="500" fill="#64748B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">«node»</text>
+<text x="1404" y="540" font-size="13.5" font-weight="700" fill="#0F172A" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">Notch Pay</text>
+<text x="1600" y="540" font-size="11.2" font-weight="400" fill="#1E293B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">MoMo / Orange Money · webhook back</text>
+<path d="M1390,588 L1404,574 L1844,574 L1830,588 Z" fill="#EEF2F7" stroke="#334155" stroke-width="1.3" stroke-linejoin="round"/>
+<path d="M1830,588 L1844,574 L1844,644 L1830,658 Z" fill="#E2E8F0" stroke="#334155" stroke-width="1.3" stroke-linejoin="round"/>
+<rect x="1390" y="588" width="440" height="70" rx="0" fill="#FFFFFF" stroke="#334155" stroke-width="1.4"/>
+<text x="1404" y="610" font-size="10.5" font-weight="500" fill="#64748B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">«node»</text>
+<text x="1404" y="628" font-size="13.5" font-weight="700" fill="#0F172A" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">Brevo</text>
+<text x="1600" y="628" font-size="11.2" font-weight="400" fill="#1E293B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">transactional email API</text>
+<path d="M1390,676 L1404,662 L1844,662 L1830,676 Z" fill="#EEF2F7" stroke="#334155" stroke-width="1.3" stroke-linejoin="round"/>
+<path d="M1830,676 L1844,662 L1844,732 L1830,746 Z" fill="#E2E8F0" stroke="#334155" stroke-width="1.3" stroke-linejoin="round"/>
+<rect x="1390" y="676" width="440" height="70" rx="0" fill="#FFFFFF" stroke="#334155" stroke-width="1.4"/>
+<text x="1404" y="698" font-size="10.5" font-weight="500" fill="#64748B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">«node»</text>
+<text x="1404" y="716" font-size="13.5" font-weight="700" fill="#0F172A" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">Cloudinary</text>
+<text x="1600" y="716" font-size="11.2" font-weight="400" fill="#1E293B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">photos and documents</text>
+<path d="M1390,764 L1404,750 L1844,750 L1830,764 Z" fill="#EEF2F7" stroke="#334155" stroke-width="1.3" stroke-linejoin="round"/>
+<path d="M1830,764 L1844,750 L1844,820 L1830,834 Z" fill="#E2E8F0" stroke="#334155" stroke-width="1.3" stroke-linejoin="round"/>
+<rect x="1390" y="764" width="440" height="70" rx="0" fill="#FFFFFF" stroke="#334155" stroke-width="1.4"/>
+<text x="1404" y="786" font-size="10.5" font-weight="500" fill="#64748B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">«node»</text>
+<text x="1404" y="804" font-size="13.5" font-weight="700" fill="#0F172A" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">Google</text>
+<text x="1600" y="804" font-size="11.2" font-weight="400" fill="#1E293B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">Sign-In identity tokens</text>
+<rect x="500" y="920" width="790" height="340" rx="14" fill="#FAFBFD" stroke="#94A3B8" stroke-width="1.3" stroke-dasharray="7 5"/>
+<text x="520" y="946" font-size="13" font-weight="700" fill="#0F172A" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">«cloud»  GitHub</text>
+<text x="520" y="964" font-size="11" font-weight="400" fill="#64748B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">source code and CI/CD</text>
+<path d="M530,1000 L544,986 L874,986 L860,1000 Z" fill="#EEF2F7" stroke="#334155" stroke-width="1.3" stroke-linejoin="round"/>
+<path d="M860,1000 L874,986 L874,1226 L860,1240 Z" fill="#E2E8F0" stroke="#334155" stroke-width="1.3" stroke-linejoin="round"/>
+<rect x="530" y="1000" width="330" height="240" rx="0" fill="#FFFFFF" stroke="#334155" stroke-width="1.4"/>
+<text x="544" y="1022" font-size="10.5" font-weight="500" fill="#64748B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">«node»</text>
+<text x="544" y="1040" font-size="13.5" font-weight="700" fill="#0F172A" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">Repository</text>
+<text x="546" y="1064" font-size="11.2" font-weight="400" fill="#1E293B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">fanyicharllson/transitpro</text>
+<text x="546" y="1082" font-size="11.2" font-weight="400" fill="#1E293B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">branch main is protected</text>
+<text x="546" y="1100" font-size="11.2" font-weight="400" fill="#1E293B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">every change by pull request</text>
+<text x="546" y="1118" font-size="11.2" font-weight="400" fill="#1E293B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">reviewed with the checklist</text>
+<path d="M900,1000 L914,986 L1274,986 L1260,1000 Z" fill="#EEF2F7" stroke="#334155" stroke-width="1.3" stroke-linejoin="round"/>
+<path d="M1260,1000 L1274,986 L1274,1226 L1260,1240 Z" fill="#E2E8F0" stroke="#334155" stroke-width="1.3" stroke-linejoin="round"/>
+<rect x="900" y="1000" width="360" height="240" rx="0" fill="#FFFFFF" stroke="#334155" stroke-width="1.4"/>
+<text x="914" y="1022" font-size="10.5" font-weight="500" fill="#64748B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">«node»  runner (ubuntu)</text>
+<text x="914" y="1040" font-size="13.5" font-weight="700" fill="#0F172A" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">GitHub Actions</text>
+<text x="916" y="1064" font-size="11" font-weight="400" fill="#1E293B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">1. Server: lint, types, tests (Postgres)</text>
+<text x="916" y="1081" font-size="11" font-weight="400" fill="#1E293B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">2. Web: lint, types, build</text>
+<text x="916" y="1098" font-size="11" font-weight="400" fill="#1E293B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">3. Docker: compose up, 2 API copies,</text>
+<text x="916" y="1115" font-size="11" font-weight="400" fill="#1E293B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">    seed, E2E scenarios (Playwright)</text>
+<text x="916" y="1132" font-size="11" font-weight="400" fill="#1E293B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">4. Deploy (main only, all green):</text>
+<text x="916" y="1149" font-size="11" font-weight="400" fill="#1E293B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">    Render deploy hooks, then wait</text>
+<text x="916" y="1166" font-size="11" font-weight="400" fill="#1E293B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">    until /health/ready shows the commit</text>
+<rect x="40" y="660" width="380" height="600" rx="14" fill="#FAFBFD" stroke="#94A3B8" stroke-width="1.3" stroke-dasharray="7 5"/>
+<text x="60" y="686" font-size="13" font-weight="700" fill="#0F172A" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">Developer laptop or CI runner</text>
+<text x="60" y="704" font-size="11" font-weight="400" fill="#64748B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">the same system with Docker Compose</text>
+<path d="M60,740 L74,726 L414,726 L400,740 Z" fill="#EEF2F7" stroke="#334155" stroke-width="1.3" stroke-linejoin="round"/>
+<path d="M400,740 L414,726 L414,1226 L400,1240 Z" fill="#E2E8F0" stroke="#334155" stroke-width="1.3" stroke-linejoin="round"/>
+<rect x="60" y="740" width="340" height="500" rx="0" fill="#FFFFFF" stroke="#334155" stroke-width="1.4"/>
+<text x="74" y="762" font-size="10.5" font-weight="500" fill="#64748B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">«node»  Docker Engine</text>
+<text x="74" y="780" font-size="13.5" font-weight="700" fill="#0F172A" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">docker compose</text>
+<rect x="76" y="800" width="308" height="70" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+<text x="88" y="819" font-size="10" font-weight="500" fill="#64748B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">«container»</text>
+<text x="88" y="837" font-size="12" font-weight="700" fill="#0F172A" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">web</text>
+<text x="88" y="855" font-size="10.8" font-weight="400" fill="#1E293B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">nginx gateway · :8080</text>
+<rect x="76" y="886" width="308" height="70" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+<text x="88" y="905" font-size="10" font-weight="500" fill="#64748B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">«container»</text>
+<text x="88" y="923" font-size="12" font-weight="700" fill="#0F172A" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">server ×2</text>
+<text x="88" y="941" font-size="10.8" font-weight="400" fill="#1E293B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">API copies behind the gateway</text>
+<rect x="76" y="972" width="308" height="70" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+<text x="88" y="991" font-size="10" font-weight="500" fill="#64748B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">«container»</text>
+<text x="88" y="1009" font-size="12" font-weight="700" fill="#0F172A" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">db</text>
+<text x="88" y="1027" font-size="10.8" font-weight="400" fill="#1E293B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">postgres:17-alpine · volume</text>
+<rect x="76" y="1058" width="308" height="70" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+<text x="88" y="1077" font-size="10" font-weight="500" fill="#64748B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">«container»</text>
+<text x="88" y="1095" font-size="12" font-weight="700" fill="#0F172A" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">seed / test-db</text>
+<text x="88" y="1113" font-size="10.8" font-weight="400" fill="#1E293B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">profiles: demo data, tests</text>
+<rect x="76" y="1144" width="308" height="70" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+<text x="88" y="1163" font-size="10" font-weight="500" fill="#64748B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">«container»</text>
+<text x="88" y="1181" font-size="12" font-weight="700" fill="#0F172A" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">uptime-kuma</text>
+<text x="88" y="1199" font-size="10.8" font-weight="400" fill="#1E293B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">profile monitoring · :3001</text>
+<polyline points="420,520 470,520 470,700 530,700" fill="none" stroke="#1E4FD8" stroke-width="1.5" marker-end="url(#triblue)" stroke-linejoin="round"/>
+<rect x="471" y="599.5" width="80.6" height="18.5" rx="3" fill="#FFFFFF" stroke="none" stroke-width="1.3"/>
+<text x="476" y="612" font-size="10.5" font-weight="600" fill="#1E4FD8" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">HTTPS · REST</text>
+<polyline points="420,300 530,300" fill="none" stroke="#1E4FD8" stroke-width="1.5" marker-end="url(#triblue)" stroke-linejoin="round"/>
+<rect x="455.3" y="279.5" width="39.4" height="18.5" rx="3" fill="#FFFFFF" stroke="none" stroke-width="1.3"/>
+<text x="475" y="292" font-size="10.5" font-weight="600" fill="#1E4FD8" text-anchor="middle" font-family="Inter, 'Segoe UI', Arial, sans-serif">HTTPS</text>
+<polyline points="895,410 895,470" fill="none" stroke="#1E4FD8" stroke-width="1.5" marker-end="url(#triblue)" stroke-linejoin="round"/>
+<rect x="898" y="433.5" width="127.6" height="18.5" rx="3" fill="#FFFFFF" stroke="none" stroke-width="1.3"/>
+<text x="903" y="446" font-size="10.5" font-weight="600" fill="#1E4FD8" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">HTTPS rewrite /api/*</text>
+<polyline points="1274,620 1330,620 1330,285 1390,285" fill="none" stroke="#1E4FD8" stroke-width="1.5" marker-end="url(#triblue)" stroke-linejoin="round"/>
+<rect x="1331" y="415.5" width="104.1" height="18.5" rx="3" fill="#FFFFFF" stroke="none" stroke-width="1.3"/>
+<text x="1336" y="428" font-size="10.5" font-weight="600" fill="#1E4FD8" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">PostgreSQL / TLS</text>
+<polyline points="1274,760 1370,760" fill="none" stroke="#1E4FD8" stroke-width="1.5" marker-end="url(#triblue)" stroke-linejoin="round"/>
+<rect x="1302.3" y="739.5" width="39.4" height="18.5" rx="3" fill="#FFFFFF" stroke="none" stroke-width="1.3"/>
+<text x="1322" y="752" font-size="10.5" font-weight="600" fill="#1E4FD8" text-anchor="middle" font-family="Inter, 'Segoe UI', Arial, sans-serif">HTTPS</text>
+<polyline points="1080,1000 1080,880 1000,880 1000,854" fill="none" stroke="#334155" stroke-width="1.5" stroke-dasharray="6 5" marker-end="url(#open)" stroke-linejoin="round"/>
+<rect x="1083" y="927.5" width="121.7" height="18.5" rx="3" fill="#FFFFFF" stroke="none" stroke-width="1.3"/>
+<text x="1088" y="940" font-size="10.5" font-weight="600" fill="#64748B" text-anchor="start" font-family="Inter, 'Segoe UI', Arial, sans-serif">deploy hook (HTTPS)</text>
+<polyline points="860,1120 900,1120" fill="none" stroke="#334155" stroke-width="1.5" marker-end="url(#tri)" stroke-linejoin="round"/>
+<text x="1610" y="1250" font-size="10.5" font-weight="500" fill="#64748B" text-anchor="middle" font-family="Inter, 'Segoe UI', Arial, sans-serif">Solid blue: production traffic · dashed: deployment</text>
+<polyline points="420,1180 530,1180" fill="none" stroke="#334155" stroke-width="1.5" stroke-dasharray="6 5" marker-end="url(#open)" stroke-linejoin="round"/>
+<rect x="446.5" y="1159.5" width="57.0" height="18.5" rx="3" fill="#FFFFFF" stroke="none" stroke-width="1.3"/>
+<text x="475" y="1172" font-size="10.5" font-weight="600" fill="#64748B" text-anchor="middle" font-family="Inter, 'Segoe UI', Arial, sans-serif">git push</text>
+</svg>
