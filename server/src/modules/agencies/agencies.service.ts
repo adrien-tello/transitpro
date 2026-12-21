@@ -1,4 +1,4 @@
-import type { AgencyRegistered, BranchRow, PendingAgency, PlatformOverview } from '@contracts/api-types';
+import type { AgencyListItem, AgencyProfile, AgencyRegistered, BranchRow, Paginated, PendingAgency, PlatformOverview } from '@contracts/api-types';
 import { prisma } from '../../lib/prisma';
 import { queueEmail } from '../../lib/email';
 import { addedByTeamEmail, applicationReceivedEmail, rejectedEmail, verifiedEmail } from './agencies.emails';
@@ -8,6 +8,7 @@ import type { CreateAgencyInput, RegisterAgencyInput } from './agencies.schemas'
 import { agenciesToPay } from '../payouts/payouts.service';
 import { sendWaiting } from '../hr/hr.service';
 import { env } from '../../config/env';
+import { agencyBadge } from '../../lib/agency-badge';
 
 // Owner: Lead (Fanyi Charllson). SaaS layer: agency sign-up and verification.
 
@@ -30,6 +31,112 @@ async function uniqueSlug(name: string): Promise<string> {
     const slug = n === 1 ? base : `${base}-${n}`;
     if (!(await prisma.agency.findUnique({ where: { slug }, select: { id: true } }))) return slug;
   }
+}
+
+export async function listPublic(query: { q?: string; sort: 'rating' | 'name'; page: number; limit: number }): Promise<Paginated<AgencyListItem>> {
+  const where = {
+    status: 'APPROVED' as const,
+    ...(query.q
+      ? {
+          OR: [
+            { name: { contains: query.q, mode: 'insensitive' as const } },
+            { slug: { contains: query.q, mode: 'insensitive' as const } },
+            { branches: { some: { city: { contains: query.q, mode: 'insensitive' as const } } } },
+          ],
+        }
+      : {}),
+  };
+  const [rows, total] = await Promise.all([
+    prisma.agency.findMany({
+      where,
+      include: { branches: { select: { city: true } }, _count: { select: { reviews: true } } },
+      orderBy: query.sort === 'name'
+        ? [{ name: 'asc' as const }, { ratingAvg: 'desc' as const }]
+        : [{ ratingAvg: 'desc' as const }, { name: 'asc' as const }],
+      skip: (query.page - 1) * query.limit,
+      take: query.limit,
+    }),
+    prisma.agency.count({ where }),
+  ]);
+  return {
+    items: rows.map((agency) => ({
+      ...agencyBadge(agency),
+      reviewCount: agency._count.reviews,
+      cities: [...new Set(agency.branches.map((branch) => branch.city))].sort((x, y) => x.localeCompare(y)),
+    })),
+    page: query.page,
+    limit: query.limit,
+    total,
+  };
+}
+
+export async function publicProfile(slug: string): Promise<AgencyProfile> {
+  const agency = await prisma.agency.findFirst({
+    where: { slug, status: 'APPROVED' },
+    include: {
+      branches: { select: { id: true } },
+      buses: { select: { busClass: true } },
+      reviews: {
+        where: { tripId: { not: null } },
+        orderBy: { createdAt: 'desc' },
+        take: 1,
+        include: { trip: { select: { id: true } } },
+      },
+      _count: { select: { reviews: true } },
+    },
+  });
+  if (!agency) throw notFound('Agency');
+
+  const now = new Date();
+  const cameroonDay = new Date(now.getTime() + 3_600_000).toISOString().slice(0, 10);
+  const from = new Date(`${cameroonDay}T00:00:00+01:00`);
+  const dayEnd = new Date(from.getTime() + 86_400_000);
+  const trips = await prisma.trip.findMany({
+    where: {
+      agencyId: agency.id,
+      departureAt: { gte: now, lt: dayEnd },
+      status: { in: ['SCHEDULED', 'BOARDING'] },
+      bus: { status: 'ACTIVE' },
+    },
+    include: { destinationBranch: { select: { city: true } } },
+    orderBy: { departureAt: 'asc' },
+  });
+  const ratings = await prisma.review.aggregate({
+    where: { agencyId: agency.id, tripId: { not: null } },
+    _avg: { onTime: true, comfort: true, parcels: true, staff: true },
+  });
+  const average = (value: number | null) => value === null ? 0 : Math.round(value * 10) / 10;
+  const latest = agency.reviews[0];
+
+  return {
+    ...agencyBadge(agency),
+    reviewCount: agency._count.reviews,
+    cities: [...new Set((await prisma.branch.findMany({ where: { agencyId: agency.id }, select: { city: true } })).map((branch) => branch.city))].sort((x, y) => x.localeCompare(y)),
+    verifiedAt: agency.verifiedAt?.toISOString() ?? agency.createdAt.toISOString(),
+    since: (agency.verifiedAt ?? agency.createdAt).getUTCFullYear(),
+    branchCount: agency.branches.length,
+    busCount: agency.buses.length,
+    classes: [...new Set(agency.buses.map((bus) => bus.busClass))],
+    ratings: {
+      onTime: average(ratings._avg.onTime),
+      comfort: average(ratings._avg.comfort),
+      parcels: average(ratings._avg.parcels),
+      staff: average(ratings._avg.staff),
+    },
+    departuresToday: trips.map((trip) => ({
+      tripId: trip.id,
+      departureAt: trip.departureAt.toISOString(),
+      destinationCity: trip.destinationBranch.city,
+      price: trip.price,
+    })),
+    latestReview: latest
+      ? {
+          authorName: 'Verified passenger',
+          comment: latest.comment ?? '',
+          tripCode: latest.trip ? `TR-${latest.trip.id.slice(-4).toUpperCase()}` : '',
+        }
+      : null,
+  };
 }
 
 // Agency (PENDING) + owner account + owner's Employee row, all or nothing
