@@ -4,6 +4,7 @@ export { Card } from './Card';
 export { Badge, tripTagVariant, parcelStatusVariant, parcelStatusLabel } from './Badge';
 export { AgencyAvatar } from './AgencyAvatar';
 export { Icon, type IconName } from './Icon';
+export { GoogleLogo } from './GoogleLogo';
 export { CodeInput } from './CodeInput';
 export { SegmentedControl } from './SegmentedControl';
 export { StatTile } from './StatTile';

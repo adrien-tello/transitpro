@@ -13,7 +13,7 @@ import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors } from '@/theme/colors';
 import { useRegister, useGoogleAuth } from '@/modules/auth/auth.queries';
-import { Icon } from '@/components/ui';
+import { GoogleLogo, Icon } from '@/components/ui';
 
 function isValidEmail(s: string) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.trim()); }
 
@@ -72,7 +72,7 @@ export default function RegisterScreen() {
             onPress={() => promptGoogle()}
             disabled={googlePending}
           >
-            <Text style={styles.googleG}>G</Text>
+            <GoogleLogo />
             <Text style={styles.googleLabel}>{googlePending ? 'Signing up…' : 'Sign up with Google'}</Text>
           </TouchableOpacity>
           {googleError ? <Text style={styles.serverError}>{googleError.message}</Text> : null}
@@ -212,7 +212,6 @@ const styles = StyleSheet.create({
     gap: 10,
     marginBottom: 20,
   },
-  googleG: { fontSize: 18, fontWeight: '700', color: '#4285F4' },
   googleLabel: { fontSize: 15, fontWeight: '500', color: Colors.ink },
 
   divider: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 24 },
