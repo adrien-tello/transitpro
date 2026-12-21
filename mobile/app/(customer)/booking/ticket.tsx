@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   ScrollView,
   StyleSheet,
@@ -9,7 +9,8 @@ import {
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors } from '@/theme/colors';
-import { useMyTickets } from '@/modules/booking/booking.queries';
+import { Button } from '@/components/ui/Button';
+import { useCancelTicket, useMyTickets } from '@/modules/booking/booking.queries';
 import { ticket as mockTicket } from '@contracts/mocks';
 
 function formatTime(iso: string) {
@@ -55,11 +56,20 @@ function QRCode({ size = 160 }: { size?: number }) {
   );
 }
 
+function formatDateTime(iso: string) {
+  return new Date(iso).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+}
+
 export default function ETicketScreen() {
   const router = useRouter();
   const { code } = useLocalSearchParams<{ code: string }>();
   const { data: tickets } = useMyTickets();
   const ticket = tickets?.find(t => t.code === code) ?? mockTicket;
+  const cancel = useCancelTicket();
+  const [confirming, setConfirming] = useState(false);
+
+  const departed = new Date(ticket.departureAt).getTime() <= Date.now();
+  const canCancel = ticket.status === 'PAID' && !departed;
 
   const infoChips = [
     { label: 'Date', value: 'Tue 3' },
@@ -72,18 +82,30 @@ export default function ETicketScreen() {
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
 
-        {/* ── SUCCESS HEADER ── */}
-        <View style={styles.successRow}>
-          <View style={styles.successIcon}>
-            <Text style={styles.successCheck}>✓</Text>
+        {/* ── SUCCESS / CANCELLED HEADER ── */}
+        {ticket.status === 'CANCELLED' ? (
+          <View style={styles.successRow}>
+            <View style={[styles.successIcon, { backgroundColor: Colors.errorLight }]}>
+              <Text style={[styles.successCheck, { color: Colors.error }]}>✕</Text>
+            </View>
+            <View>
+              <Text style={styles.successTitle}>Ticket cancelled</Text>
+              <Text style={styles.successSub}>This ticket is no longer valid for boarding</Text>
+            </View>
           </View>
-          <View>
-            <Text style={styles.successTitle}>You're booked</Text>
-            <Text style={styles.successSub}>
-              Paid {(ticket.price + ticket.bookingFee).toLocaleString('fr-FR')} FCFA with MTN MoMo
-            </Text>
+        ) : (
+          <View style={styles.successRow}>
+            <View style={styles.successIcon}>
+              <Text style={styles.successCheck}>✓</Text>
+            </View>
+            <View>
+              <Text style={styles.successTitle}>You're booked</Text>
+              <Text style={styles.successSub}>
+                Paid {(ticket.price + ticket.bookingFee).toLocaleString('fr-FR')} FCFA with MTN MoMo
+              </Text>
+            </View>
           </View>
-        </View>
+        )}
 
         {/* ── DARK TICKET CARD ── */}
         <View style={styles.ticketCard}>
@@ -170,6 +192,17 @@ export default function ETicketScreen() {
           Show this QR to the conductor. It works offline. On the day you can follow your bus live.
         </Text>
 
+        {/* ── CANCEL ── */}
+        {canCancel ? (
+          <TouchableOpacity style={styles.cancelLink} onPress={() => setConfirming(true)}>
+            <Text style={styles.cancelLinkText}>Cancel ticket</Text>
+          </TouchableOpacity>
+        ) : ticket.status !== 'CANCELLED' ? (
+          <Text style={styles.cancelClosedHint}>
+            {departed ? 'Boarding closed: this ticket can no longer be cancelled.' : ''}
+          </Text>
+        ) : null}
+
         <View style={{ height: 100 }} />
       </ScrollView>
 
@@ -191,6 +224,38 @@ export default function ETicketScreen() {
           </TouchableOpacity>
         ))}
       </View>
+
+      {/* ── CANCEL CONFIRMATION SHEET ── */}
+      {confirming && (
+        <View style={styles.sheetOverlay}>
+          <View style={styles.sheet}>
+            <View style={styles.sheetHandle} />
+            <Text style={styles.sheetTitle}>Cancel this ticket?</Text>
+            <Text style={styles.sheetBody}>
+              Your seat on {ticket.originCity} → {ticket.destinationCity}, {formatDateTime(ticket.departureAt)}, will be released.
+              {ticket.payment.method === 'CASH'
+                ? ' This was paid in cash, so refund it at the counter.'
+                : ` ${(ticket.price + ticket.bookingFee).toLocaleString('fr-FR')} FCFA will be refunded to your ${ticket.payment.method === 'MTN_MOMO' ? 'MTN MoMo' : 'Orange Money'} number.`}
+            </Text>
+            {cancel.isError && <Text style={styles.sheetError}>Could not cancel this ticket. Try again.</Text>}
+            <Button
+              title="Yes, cancel my ticket"
+              variant="danger"
+              loading={cancel.isPending}
+              onPress={() =>
+                cancel.mutate(
+                  { ticketId: ticket.id },
+                  { onSuccess: () => setConfirming(false) },
+                )
+              }
+              style={{ marginTop: 16 }}
+            />
+            <TouchableOpacity style={styles.sheetKeep} onPress={() => setConfirming(false)} disabled={cancel.isPending}>
+              <Text style={styles.sheetKeepText}>Keep my ticket</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      )}
     </SafeAreaView>
   );
 }
@@ -252,6 +317,19 @@ const styles = StyleSheet.create({
   actionBtnText: { fontSize: 14, fontWeight: '600', color: Colors.ink },
 
   offlineHint: { fontSize: 13, color: Colors.inkSecondary, textAlign: 'center', lineHeight: 20 },
+
+  cancelLink: { marginTop: 16, alignItems: 'center', paddingVertical: 8 },
+  cancelLinkText: { fontSize: 14, fontWeight: '700', color: Colors.error },
+  cancelClosedHint: { marginTop: 16, fontSize: 13, color: Colors.inkMuted, textAlign: 'center' },
+
+  sheetOverlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: Colors.overlay, justifyContent: 'flex-end' },
+  sheet: { backgroundColor: Colors.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 20, paddingBottom: 36 },
+  sheetHandle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: Colors.border, marginBottom: 16 },
+  sheetTitle: { fontSize: 19, fontWeight: '800', color: Colors.ink },
+  sheetBody: { fontSize: 14, color: Colors.inkSecondary, marginTop: 8, lineHeight: 20 },
+  sheetError: { fontSize: 13, color: Colors.error, marginTop: 10, textAlign: 'center' },
+  sheetKeep: { alignItems: 'center', paddingVertical: 14 },
+  sheetKeepText: { fontSize: 14, fontWeight: '700', color: Colors.ink },
 
   // Inline tab bar (matches the dark pill design)
   tabBar: {
