@@ -100,6 +100,11 @@ export async function recordCashTaken(tx: Tx, holder: CashHolder, payment: { id:
   await addCash(tx, holder, { paymentId: payment.id, purpose: payment.purpose, amount: payment.amount });
 }
 
+export async function recordCashRefund(tx: Tx, holder: CashHolder, payment: { id: string; purpose: Prisma.CashEntryCreateManyInput['purpose']; amount: number }) {
+  if (!Number.isInteger(payment.amount) || payment.amount <= 0) throw badRequest('Cash refund is a whole amount of FCFA above 0');
+  await addCash(tx, holder, { paymentId: payment.id, purpose: payment.purpose, amount: -payment.amount });
+}
+
 // Called by Fleet (fuel, repairs) and HR (salaries), inside the caller's transaction: if the expense cannot be
 // saved, the fuel fill or the repair is not saved either. The bus and the branch must belong to the same agency.
 export async function recordExpense(
