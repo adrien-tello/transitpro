@@ -33,7 +33,7 @@ export default function InviteScreen() {
     setError(null);
     try {
       await accept.mutateAsync({ password });
-      router.replace('/(staff)/(tabs)/');
+      router.replace('/(staff)/(tabs)/' as never);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Could not set your password. Try again.');
     }
