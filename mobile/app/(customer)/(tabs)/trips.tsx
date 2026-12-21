@@ -13,6 +13,7 @@ import { AgencyAvatar } from '@/components/ui/AgencyAvatar';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { Colors, FontSize, FontWeight, Typography } from '@/theme';
 import { useMyTickets } from '@/modules/booking/booking.queries';
 import type { Ticket } from '@contracts/api-types';
@@ -130,11 +131,7 @@ export default function TripsScreen() {
         </View>
       ) : !tickets?.length ? (
         <View style={styles.center}>
-          <Text style={styles.emptyIcon}>🎫</Text>
-          <Text style={styles.emptyTitle}>No trip yet</Text>
-          <Text style={styles.emptySubtitle}>
-            Your booked tickets will appear here.
-          </Text>
+          <EmptyState icon="ticket" title="No trip yet" text="Your booked tickets will appear here." />
           <Button
             title="Search a trip"
             onPress={() => router.push('/(customer)/search')}
@@ -180,8 +177,5 @@ const styles = StyleSheet.create({
 
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40 },
   errorText: { color: Colors.error, fontSize: FontSize.base },
-  emptyIcon: { fontSize: 48, marginBottom: 12 },
-  emptyTitle: { fontSize: FontSize.md, fontWeight: FontWeight.semibold, color: Colors.ink },
-  emptySubtitle: { fontSize: FontSize.sm, color: Colors.inkSecondary, marginTop: 4, textAlign: 'center' },
   emptyButton: { marginTop: 20, alignSelf: 'stretch' },
 });

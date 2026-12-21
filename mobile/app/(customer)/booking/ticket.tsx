@@ -10,6 +10,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors } from '@/theme/colors';
 import { Button } from '@/components/ui/Button';
+import { Icon, type IconName } from '@/components/ui/Icon';
 import { useCancelTicket, useMyTickets } from '@/modules/booking/booking.queries';
 import { ticket as mockTicket } from '@contracts/mocks';
 
@@ -86,7 +87,7 @@ export default function ETicketScreen() {
         {ticket.status === 'CANCELLED' ? (
           <View style={styles.successRow}>
             <View style={[styles.successIcon, { backgroundColor: Colors.errorLight }]}>
-              <Text style={[styles.successCheck, { color: Colors.error }]}>✕</Text>
+              <Icon name="x" size={26} color={Colors.error} />
             </View>
             <View>
               <Text style={styles.successTitle}>Ticket cancelled</Text>
@@ -96,7 +97,7 @@ export default function ETicketScreen() {
         ) : (
           <View style={styles.successRow}>
             <View style={styles.successIcon}>
-              <Text style={styles.successCheck}>✓</Text>
+              <Icon name="check" size={26} color={Colors.success} />
             </View>
             <View>
               <Text style={styles.successTitle}>You're booked</Text>
@@ -131,7 +132,7 @@ export default function ETicketScreen() {
             {/* Dashed line with bus icon */}
             <View style={styles.ticketRouteLine}>
               <View style={styles.dashedLineLeft} />
-              <Text style={styles.busEmoji}>🚌</Text>
+              <Icon name="bus" size={18} color="rgba(255,255,255,0.5)" />
               <View style={styles.dashedLineRight} />
             </View>
             <View style={[styles.ticketTimeBlock, { alignItems: 'flex-end' }]}>
@@ -179,11 +180,11 @@ export default function ETicketScreen() {
         {/* ── ACTION BUTTONS ── */}
         <View style={styles.actionRow}>
           <TouchableOpacity style={styles.actionBtn}>
-            <Text style={styles.actionBtnIcon}>📅</Text>
+            <Icon name="cal" size={18} color={Colors.inkSecondary} />
             <Text style={styles.actionBtnText}>Add to calendar</Text>
           </TouchableOpacity>
           <TouchableOpacity style={styles.actionBtn}>
-            <Text style={styles.actionBtnIcon}>⬆</Text>
+            <Icon name="send" size={18} color={Colors.inkSecondary} />
             <Text style={styles.actionBtnText}>Share ticket</Text>
           </TouchableOpacity>
         </View>
@@ -208,18 +209,20 @@ export default function ETicketScreen() {
 
       {/* ── DARK FLOATING TAB BAR ── */}
       <View style={styles.tabBar}>
-        {[
-          { icon: '⌂', label: 'Home', route: '/(customer)/(tabs)/' },
-          { icon: '🎫', label: 'Trips', route: '/(customer)/(tabs)/trips', active: true },
-          { icon: '⬡', label: 'Parcels', route: '/(customer)/(tabs)/parcels' },
-          { icon: '👤', label: 'Profile', route: '/(customer)/(tabs)/profile' },
-        ].map(tab => (
+        {(
+          [
+            { icon: 'home', label: 'Home', route: '/(customer)/(tabs)/', active: false },
+            { icon: 'ticket', label: 'Trips', route: '/(customer)/(tabs)/trips', active: true },
+            { icon: 'parcelBox', label: 'Parcels', route: '/(customer)/(tabs)/parcels', active: false },
+            { icon: 'user', label: 'Profile', route: '/(customer)/(tabs)/profile', active: false },
+          ] satisfies { icon: IconName; label: string; route: string; active: boolean }[]
+        ).map(tab => (
           <TouchableOpacity
             key={tab.label}
             style={[styles.tabItem, tab.active && styles.tabItemActive]}
             onPress={() => router.replace(tab.route as Parameters<typeof router.replace>[0])}
           >
-            <Text style={[styles.tabIcon, tab.active && styles.tabIconActive]}>{tab.icon}</Text>
+            <Icon name={tab.icon} size={tab.active ? 18 : 22} color={tab.active ? Colors.navy : Colors.white} />
             {tab.active && <Text style={styles.tabLabel}>{tab.label}</Text>}
           </TouchableOpacity>
         ))}
@@ -266,7 +269,6 @@ const styles = StyleSheet.create({
 
   successRow: { flexDirection: 'row', alignItems: 'center', gap: 16, marginBottom: 20 },
   successIcon: { width: 52, height: 52, borderRadius: 26, backgroundColor: Colors.successBg, alignItems: 'center', justifyContent: 'center' },
-  successCheck: { fontSize: 22, color: Colors.success, fontWeight: '900' },
   successTitle: { fontSize: 24, fontWeight: '800', color: Colors.ink },
   successSub: { fontSize: 14, color: Colors.inkSecondary, marginTop: 2 },
 
@@ -285,9 +287,8 @@ const styles = StyleSheet.create({
   ticketTime: { fontSize: 36, fontWeight: '900', color: Colors.white, letterSpacing: -1 },
   ticketTimeArrival: { color: 'rgba(255,255,255,0.5)' },
   ticketCity: { fontSize: 12, color: 'rgba(255,255,255,0.6)', marginTop: 4 },
-  ticketRouteLine: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8 },
+  ticketRouteLine: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, gap: 4 },
   dashedLineLeft: { flex: 1, height: 1, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.2)', borderStyle: 'dashed' },
-  busEmoji: { fontSize: 18, marginHorizontal: 4 },
   dashedLineRight: { flex: 1, height: 1, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.2)', borderStyle: 'dashed' },
 
   infoChips: { flexDirection: 'row', gap: 8, marginBottom: 20 },
@@ -313,7 +314,6 @@ const styles = StyleSheet.create({
     flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
     backgroundColor: Colors.surface, borderRadius: 14, paddingVertical: 16,
   },
-  actionBtnIcon: { fontSize: 18 },
   actionBtnText: { fontSize: 14, fontWeight: '600', color: Colors.ink },
 
   offlineHint: { fontSize: 13, color: Colors.inkSecondary, textAlign: 'center', lineHeight: 20 },
@@ -339,7 +339,5 @@ const styles = StyleSheet.create({
   },
   tabItem: { flex: 1, alignItems: 'center', justifyContent: 'center', height: 52, borderRadius: 26 },
   tabItemActive: { backgroundColor: Colors.orange, flexDirection: 'row', gap: 6, paddingHorizontal: 12 },
-  tabIcon: { fontSize: 22, color: Colors.white },
-  tabIconActive: { color: Colors.navy, fontSize: 20 },
   tabLabel: { fontSize: 14, fontWeight: '700', color: Colors.navy },
 });

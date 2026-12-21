@@ -13,6 +13,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors } from '@/theme/colors';
 import { Button } from '@/components/ui/Button';
+import { Icon } from '@/components/ui/Icon';
 import { useMyTickets, useRateTrip } from '@/modules/booking/booking.queries';
 import { ticket as mockTicket } from '@contracts/mocks';
 
@@ -72,7 +73,9 @@ export default function RateTripScreen() {
     return (
       <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
         <View style={styles.doneWrap}>
-          <Text style={styles.doneCheck}>✓</Text>
+          <View style={styles.doneIcon}>
+            <Icon name="check" size={30} color={Colors.success} />
+          </View>
           <Text style={styles.doneTitle}>Thanks for rating your trip</Text>
           <Text style={styles.doneSub}>Your review helps other travellers choose {ticket.agency.name}.</Text>
           <Button title="Back to My trips" onPress={() => router.replace('/(customer)/(tabs)/trips')} style={{ marginTop: 24, alignSelf: 'stretch' }} />
@@ -86,7 +89,7 @@ export default function RateTripScreen() {
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={styles.header}>
           <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
-            <Text style={styles.backArrow}>‹</Text>
+            <Icon name="chevronLeft" size={20} color={Colors.ink} />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Rate your trip</Text>
         </View>
@@ -136,7 +139,6 @@ const styles = StyleSheet.create({
 
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 14 },
   backBtn: { width: 44, height: 44, borderRadius: 12, backgroundColor: Colors.surface, alignItems: 'center', justifyContent: 'center' },
-  backArrow: { fontSize: 28, color: Colors.ink, marginTop: -4 },
   headerTitle: { fontSize: 18, fontWeight: '700', color: Colors.ink },
 
   scroll: { padding: 16, gap: 12, paddingBottom: 24 },
@@ -160,7 +162,7 @@ const styles = StyleSheet.create({
   footer: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 18, backgroundColor: Colors.background },
 
   doneWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32 },
-  doneCheck: { fontSize: 44, color: Colors.success, fontWeight: '900', marginBottom: 12 },
+  doneIcon: { width: 64, height: 64, borderRadius: 32, backgroundColor: Colors.successBg, alignItems: 'center', justifyContent: 'center', marginBottom: 16 },
   doneTitle: { fontSize: 20, fontWeight: '800', color: Colors.ink, textAlign: 'center' },
   doneSub: { fontSize: 14, color: Colors.inkSecondary, textAlign: 'center', marginTop: 8 },
 });
