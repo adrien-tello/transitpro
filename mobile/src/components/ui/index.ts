@@ -5,3 +5,8 @@ export { Badge, tripTagVariant, parcelStatusVariant, parcelStatusLabel } from '.
 export { AgencyAvatar } from './AgencyAvatar';
 export { Icon, type IconName } from './Icon';
 export { GoogleLogo } from './GoogleLogo';
+export { CodeInput } from './CodeInput';
+export { SegmentedControl } from './SegmentedControl';
+export { StatTile } from './StatTile';
+export { EmptyState } from './EmptyState';
+export { PersonAvatar } from './PersonAvatar';
